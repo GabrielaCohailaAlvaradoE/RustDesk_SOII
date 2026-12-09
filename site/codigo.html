@@ -38,13 +38,13 @@
       { path: "client/config.ini", lang: "ini", group: "client", desc: "Configuración del agente: servidor, identidad de la estación, telemetría y privacidad." },
       { path: "client/build_exe.bat", lang: "dos", group: "client", desc: "Compila el agente a un ejecutable portable con PyInstaller." },
       { path: "client/requirements.txt", lang: "plaintext", group: "client", desc: "Dependencias del agente." },
-      { path: "server/main.py", lang: "python", group: "server", desc: "API FastAPI de ingesta y dashboard web con login, escape anti-XSS y órdenes de captura con motivo." },
+      { path: "server/main.py", lang: "python", group: "server", desc: "API FastAPI de ingesta y dashboard web: login, escape anti-XSS, capturas con motivo, sesiones remotas con correlación, estado «Sin señal» y alertas de Telegram." },
       { path: "server/docker-compose.yml", lang: "yaml", group: "server", desc: "Orquestación de hbbs, hbbr y la API." },
       { path: "server/Dockerfile", lang: "dockerfile", group: "server", desc: "Imagen Docker de la API." },
       { path: "server/deploy_debian.sh", lang: "bash", group: "server", desc: "Despliegue automatizado en Debian 12: Docker, UFW, credenciales y contenedores." },
       { path: "server/.env.example", lang: "ini", group: "server", desc: "Plantilla de credenciales del dashboard y token de los agentes." },
       { path: "server/requirements.txt", lang: "plaintext", group: "server", desc: "Dependencias de la API." },
-      { path: "server/tests/test_api.py", lang: "python", group: "tests", desc: "19 pruebas automatizadas de seguridad y del flujo de capturas." }
+      { path: "server/tests/test_api.py", lang: "python", group: "tests", desc: "40 pruebas automatizadas: seguridad, capturas, sesiones remotas, «Sin señal» y Telegram." }
     ];
     const GROUPS = {
       client: ["Estación Windows", "client/", "var(--blue)", "Agente que corre en la sesión del usuario y envía telemetría cada 5 s."],

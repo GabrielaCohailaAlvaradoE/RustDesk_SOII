@@ -42,12 +42,14 @@ Cada estación conectada aparece como una tarjeta que se actualiza sola cada **3
 | Elemento | Significado |
 | --- | --- |
 | **Identificador y nombre** | `client_id` de la estación y nombre del estudiante |
-| Etiqueta **Sesión Remota Activa** (ámbar) / **Local** (gris) | Si el agente detecta una sesión de RustDesk abierta |
+| Etiqueta de estado | **En línea** (verde): reporta con normalidad · **Inactiva** (gris): sin teclado ni mouse más allá del umbral · **Sesión Remota Activa** (ámbar): hay una sesión de RustDesk abierta, con su hora de inicio · **Sin señal** (rojo): no reporta desde hace más de 60 s; se muestra la hora del último reporte y los datos quedan atenuados |
 | **Ventana activa** | Título de la aplicación en primer plano |
 | **Inactividad** | Segundos desde la última interacción física; en **rojo** cuando supera el umbral configurado |
 | **CPU / RAM** | Carga del equipo en el último envío |
 
 Si no hay estaciones, el panel muestra *"Esperando conexión de clientes Windows..."*.
+
+En la cabecera, la etiqueta **Telegram: activo / desactivado** indica si las alertas por Telegram están configuradas. Si están activas, el botón **Probar Telegram** envía un mensaje de prueba al chat del supervisor.
 
 ### 2.3. Pedir una captura de pantalla
 
@@ -75,7 +77,31 @@ Pulsa **Timeline** para ver los últimos 50 registros de la estación, del más 
 - la hora (UTC) del registro;
 - **SESIÓN REMOTA** (ámbar) o **ACTIVIDAD LOCAL**;
 - la ventana activa;
-- los segundos de inactividad (rojo si superan el umbral).
+- los segundos de inactividad (rojo si superan el umbral);
+- el número de la sesión remota a la que pertenece el registro (`#12`), si lo hay.
+
+### 2.6. Sesiones remotas
+
+Pulsa **Sesiones** para ver las sesiones de RustDesk de la estación (las 20 más recientes). El sistema abre una sesión cuando el agente detecta una conexión remota y la cierra cuando termina. Cada sesión muestra:
+- inicio, fin (o **en curso**) y duración;
+- cuántos registros y eventos de Sysmon ocurrieron durante ella;
+- la inactividad máxima registrada (en rojo si pasó de un minuto);
+- la marca **cerrada por pérdida de señal** si la estación dejó de reportar con la sesión abierta.
+
+Pulsa **Ver eventos** para reconstruir lo ocurrido **dentro de esa sesión**: los cambios de ventana, los periodos de inactividad y los eventos de Sysmon, en orden cronológico. Usa **← Volver a las sesiones** para regresar a la lista.
+
+### 2.7. Alertas y comandos de Telegram
+
+Si el administrador configuró el bot (ver *Manual de Despliegue*, sección 3.5), el chat del supervisor recibe avisos cuando una estación:
+- se conecta por primera vez o vuelve a reportar después de quedar sin señal;
+- **inicia** o **termina** una sesión remota (con su duración);
+- queda **sin señal**;
+- pasa más de 10 minutos sin teclado ni mouse durante una sesión remota;
+- recibe una **orden de captura** (con el supervisor y el motivo).
+
+Comandos disponibles en el chat: `/estado` (estado actual de cada estación), `/sesiones` (últimas 10 sesiones) y `/ayuda`.
+
+Por privacidad, Telegram solo recibe estos metadatos: nunca capturas ni títulos de ventana. Las capturas se piden únicamente desde el dashboard.
 
 Para cerrar una ventana emergente, pulsa **× Cerrar**.
 

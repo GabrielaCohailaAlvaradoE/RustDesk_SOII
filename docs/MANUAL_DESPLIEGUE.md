@@ -37,6 +37,7 @@ flowchart LR
     RD -- "relay" --> HBBR
     AG -- "HTTP POST + Bearer token" --> API
     SUP["Supervisor<br/>(navegador)"] -- "usuario y contraseña" --> API
+    API -. "alertas (opcional)<br/>HTTPS saliente" .-> TG["Bot de Telegram<br/>(celular del supervisor)"]
 ```
 
 ---
@@ -100,6 +101,11 @@ sudo docker compose up -d   # aplica los cambios
 | `DASHBOARD_USER` | Usuario del dashboard | `supervisor` |
 | `DASHBOARD_PASSWORD` | Contraseña del dashboard | Aleatoria (si falta, se genera una temporal en cada arranque y aparece en `docker compose logs api-dashboard`) |
 | `API_TOKEN` | Token *Bearer* que deben enviar los agentes | `SECRET_TOKEN_UPT_2026` (cámbialo y usa el mismo valor en `config.ini`) |
+| `OFFLINE_AFTER_SECONDS` | Segundos sin reportes para marcar una estación como **Sin señal** | `60` |
+| `IDLE_ALERT_SECONDS` | Segundos sin teclado ni mouse, durante una sesión remota, que generan una alerta | `600` (10 min) |
+| `DISPLAY_UTC_OFFSET` | Zona horaria de los mensajes de Telegram | `-5` (Perú) |
+| `TELEGRAM_BOT_TOKEN` | Token del bot de Telegram (opcional, ver 3.5) | vacío = Telegram desactivado |
+| `TELEGRAM_CHAT_ID` | Chat que recibe las alertas y desde el que se aceptan comandos | vacío = Telegram desactivado |
 
 ### 3.4. Verificar el servidor
 
@@ -112,6 +118,38 @@ curl -s -o /dev/null -w "%{http_code}\n" -u supervisor:CLAVE http://localhost:80
 ```
 
 Abre `http://<IP_DEBIAN>:8000` en un navegador: debe pedir usuario y contraseña.
+
+### 3.5. Alertas por Telegram (opcional)
+
+El servidor puede avisar al supervisor por Telegram cuando una estación **inicia o termina una sesión remota**, queda **sin señal**, permanece **inactiva durante una sesión** o cuando alguien **pide una captura**. El bot además responde a los comandos `/estado`, `/sesiones` y `/ayuda`.
+
+> **Privacidad:** a Telegram solo se envían metadatos (estación, tipo de evento, hora y el motivo de las capturas). Nunca se envían capturas de pantalla ni títulos de ventana, y desde Telegram **no** se pueden pedir capturas: eso solo se hace en el dashboard, con motivo obligatorio.
+
+1. **Crear el bot.** En Telegram, abre una conversación con **@BotFather**, envía `/newbot` y sigue las instrucciones (nombre y usuario terminado en `bot`). BotFather responde con un **token** del tipo `123456789:AA...`.
+2. **Obtener el id del chat.**
+   - Para recibir las alertas en un chat privado: envía cualquier mensaje a tu bot.
+   - Para recibirlas en un grupo del equipo: agrega el bot al grupo y escribe `/ayuda` en él.
+
+   Luego abre en el navegador `https://api.telegram.org/bot<TOKEN>/getUpdates` y copia el número de `"chat":{"id": ...}`. En los grupos es negativo, por ejemplo `-1001234567890`.
+3. **Configurar el servidor.** Agrega ambos valores a `server/.env`:
+
+   ```bash
+   TELEGRAM_BOT_TOKEN=123456789:AA...
+   TELEGRAM_CHAT_ID=-1001234567890
+   ```
+
+4. **Aplicar y comprobar:**
+
+   ```bash
+   sudo docker compose up -d
+   sudo docker compose logs api-dashboard | grep TELEGRAM   # "[TELEGRAM] Alertas y comandos activados."
+   ```
+
+   En el dashboard aparece **Telegram: activo** y el botón **Probar Telegram**, que envía un mensaje de prueba. También puedes escribir `/estado` al bot.
+
+El servidor necesita **salida HTTPS (443/TCP) hacia `api.telegram.org`**; no hace falta abrir ningún puerto de entrada. El bot solo atiende al chat configurado e ignora mensajes de cualquier otro.
+
+> Guarda el token como una contraseña: quien lo tenga puede controlar el bot. Si se filtra, revócalo en @BotFather con `/revoke`.
 
 ---
 
@@ -185,9 +223,10 @@ Para quitarlo: `schtasks /Delete /TN "RustDeskTelemetryAgent" /F`.
 1. Con el agente en marcha, `agent_activity.log` debe mostrar líneas `OK | Inactivo: ...`.
 2. En el dashboard aparece la tarjeta de la estación, que se actualiza cada 3 segundos.
 3. Si dejas el teclado y el mouse quietos más de `idle_threshold_seconds`, la inactividad se muestra en rojo.
-4. Al iniciar una sesión de RustDesk hacia la estación, la etiqueta cambia a **"Sesión Remota Activa"**.
-5. Pulsa **Captura**, escribe un motivo y confirma: en el siguiente ciclo la estación muestra el aviso y la imagen aparece en **Galería**.
-6. Detén el contenedor de la API (`sudo docker compose stop api-dashboard`) durante un minuto y vuelve a iniciarlo: el log del agente indica que guardó los registros en el búfer offline y luego que los sincronizó.
+4. Al iniciar una sesión de RustDesk hacia la estación, la etiqueta cambia a **"Sesión Remota Activa"**. Al terminarla, la sesión aparece con su duración en el botón **Sesiones** (y, si Telegram está activo, llegan los avisos de inicio y fin).
+5. Cierra el agente durante más de `OFFLINE_AFTER_SECONDS`: la tarjeta pasa a **"Sin señal"** (y llega el aviso por Telegram). Al volver a abrirlo, regresa a **"En línea"**.
+6. Pulsa **Captura**, escribe un motivo y confirma: en el siguiente ciclo la estación muestra el aviso y la imagen aparece en **Galería**.
+7. Detén el contenedor de la API (`sudo docker compose stop api-dashboard`) durante un minuto y vuelve a iniciarlo: el log del agente indica que guardó los registros en el búfer offline y luego que los sincronizó.
 
 ---
 
@@ -213,4 +252,7 @@ Para quitarlo: `schtasks /Delete /TN "RustDeskTelemetryAgent" /F`.
 | El dashboard pide la contraseña una y otra vez | Credenciales incorrectas | Revisa `server/.env` y reinicia con `docker compose up -d` |
 | No llegan eventos de Sysmon | Sysmon no instalado o agente sin privilegios de administrador | Instala Sysmon y ejecuta el agente con privilegios elevados |
 | La captura no se toma | Fuera del horario configurado en `[PRIVACY]` | Es el comportamiento esperado (desconexión digital); el log lo indica |
+| El dashboard dice **Telegram: desactivado** | Falta `TELEGRAM_BOT_TOKEN` o `TELEGRAM_CHAT_ID`, o no se reinició el contenedor | Revisa `server/.env` y ejecuta `sudo docker compose up -d` |
+| No llegan mensajes a Telegram | Token o id de chat incorrectos, o el servidor no tiene salida a internet | Revisa `docker compose logs api-dashboard` (líneas `[TELEGRAM]`) y prueba `curl https://api.telegram.org` desde el servidor |
+| El bot no responde a `/estado` | El mensaje se envió desde un chat distinto a `TELEGRAM_CHAT_ID` | Escribe desde el chat o grupo configurado |
 | RustDesk no muestra "Listo" | Llave pública o IP incorrectas, o puertos 21115–21117 cerrados | Revisa `data/id_ed25519.pub` y las reglas de UFW |

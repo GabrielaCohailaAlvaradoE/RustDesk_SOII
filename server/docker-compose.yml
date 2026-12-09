@@ -40,3 +40,9 @@ services:
       # Credenciales del Dashboard (definidas en server/.env, ver .env.example)
       - DASHBOARD_USER=${DASHBOARD_USER:-supervisor}
       - DASHBOARD_PASSWORD=${DASHBOARD_PASSWORD:-}
+      # Estado de estaciones y alertas de Telegram (opcionales, ver .env.example)
+      - OFFLINE_AFTER_SECONDS=${OFFLINE_AFTER_SECONDS:-60}
+      - IDLE_ALERT_SECONDS=${IDLE_ALERT_SECONDS:-600}
+      - DISPLAY_UTC_OFFSET=${DISPLAY_UTC_OFFSET:--5}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}

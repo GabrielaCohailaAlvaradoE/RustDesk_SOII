@@ -51,8 +51,8 @@
       <div class="wrap">
         <div class="section-head">
           <h2>2. Pruebas automatizadas de la API</h2>
-          <p>Script <a href="codigo.html#server/tests/test_api.py"><code>server/tests/test_api.py</code></a>: levanta la API con una base de datos temporal y verifica la seguridad y el flujo de capturas.
-            Última ejecución: 09/12/2026 — <strong>19 de 19 pruebas superadas</strong>.</p>
+          <p>Script <a href="codigo.html#server/tests/test_api.py"><code>server/tests/test_api.py</code></a>: levanta la API con una base de datos temporal y verifica la seguridad, el flujo de capturas, las sesiones remotas, el estado «Sin señal» y las alertas de Telegram (con el envío simulado).
+            Última ejecución: 09/12/2026 — <strong>40 de 40 pruebas superadas</strong>.</p>
         </div>
         <div class="table-wrap">
           <table>
@@ -72,9 +72,19 @@
         </div>
         <div class="grid" style="gap:28px">
           <figure class="card">
-            <img src="img/dashboard.jpg" alt="Panel principal con seis estaciones: estado local o sesión remota, ventana activa, inactividad y uso de CPU y RAM" loading="lazy">
-            <figcaption><strong>Panel principal.</strong> Una tarjeta por estación: CLIENT_02 aparece en sesión remota activa y CLIENT_04 marcada como inactiva (184 s sin interacción).</figcaption>
+            <img src="img/dashboard.jpg?v=3" alt="Panel principal con cuatro estaciones en los estados En línea, Sesión Remota Activa, Inactiva y Sin señal" loading="lazy">
+            <figcaption><strong>Panel principal.</strong> Una tarjeta por estación con su estado: CLIENT_01 en línea, CLIENT_02 en sesión remota (con hora de inicio), CLIENT_03 inactiva (184 s sin interacción) y CLIENT_04 <em>sin señal</em>, con la hora de su último reporte.</figcaption>
           </figure>
+          <div class="grid grid-2" style="gap:28px">
+            <figure class="card">
+              <img src="img/sesiones.jpg" alt="Lista de sesiones remotas de CLIENT_02: una en curso y otra terminada de 24 minutos" loading="lazy">
+              <figcaption><strong>Sesiones remotas.</strong> Inicio, fin, duración, registros, eventos de Sysmon e inactividad máxima de cada sesión de RustDesk.</figcaption>
+            </figure>
+            <figure class="card">
+              <img src="img/sesion_eventos.jpg" alt="Eventos correlacionados de la sesión 1: cambios de ventana, inactividad y eventos Sysmon" loading="lazy">
+              <figcaption><strong>Correlación.</strong> Solo los cambios de ventana, la inactividad y los eventos de Sysmon ocurridos dentro de la sesión elegida.</figcaption>
+            </figure>
+          </div>
           <div class="grid grid-2" style="gap:28px">
             <figure class="card">
               <img src="img/galeria.jpg" alt="Galería de capturas de CLIENT_02 con el motivo de cada captura y el supervisor que la pidió" loading="lazy">
@@ -133,7 +143,28 @@
       ["Consultar la galería", "Incluye motivo y supervisor"],
       ["Descargar una captura con credenciales", "Imagen servida (200)"],
       ["Descargar con nombre de archivo no válido", "Rechazado (400)"],
-      ["Enviar telemetría con token incorrecto", "Rechazado (403)"]
+      ["Enviar telemetría con token incorrecto", "Rechazado (403)"],
+      ["Telegram sin configurar", "No se envía nada"],
+      ["Botón «Probar Telegram» sin configurar", "Informa que está desactivado"],
+      ["Primera conexión de una estación", "Aviso de nueva estación"],
+      ["La estación inicia una sesión remota", "Se abre la sesión y se avisa"],
+      ["Telemetría durante la sesión", "Queda vinculada a la sesión"],
+      ["Inactividad de más de 10 min en sesión (dos reportes)", "Un solo aviso"],
+      ["La estación termina la sesión", "Sesión cerrada, aviso con duración (1 min 00 s)"],
+      ["Listar sesiones", "Duración, registros, eventos Sysmon e inactividad máxima correctos"],
+      ["Ver eventos de la sesión", "Solo los registros y eventos Sysmon de ese intervalo"],
+      ["Pedir una sesión de otra estación", "Rechazado (404)"],
+      ["Listar sesiones sin credenciales", "Rechazado (401)"],
+      ["Estación que reporta hace 30 s", "No se marca sin señal"],
+      ["Estación sin reportes por más de 60 s", "«Sin señal», aviso y sesión cerrada por pérdida de señal"],
+      ["Revisión siguiente de la misma estación", "El aviso no se repite"],
+      ["Estado en el dashboard", "«offline» para la estación caída, «online» para la activa"],
+      ["La estación vuelve a reportar", "Aviso de regreso y estado «online»"],
+      ["Pedir captura con HTML en el motivo", "Aviso a Telegram con el motivo escapado"],
+      ["Comando /estado", "Lista las estaciones con su estado"],
+      ["Comando /sesiones", "Lista las sesiones, incluidas las cerradas por pérdida de señal"],
+      ["Comando /ayuda y comando desconocido", "Ayuda y mensaje de comando no reconocido"],
+      ["Mensaje que no es comando", "Se ignora"]
     ];
     document.getElementById("testRows").innerHTML = tests.map((t, i) =>
       `<tr><td>${i + 1}</td><td>${SITE.esc(t[0])}</td><td>${SITE.esc(t[1])}</td><td><span class="badge ok">Superada</span></td></tr>`).join("");

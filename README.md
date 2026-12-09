@@ -62,6 +62,8 @@ A diferencia de las soluciones comerciales privativas (AnyDesk, TeamViewer), est
 | RustDesk | Servicios `hbbs`/`hbbr` del borrador | Servicios restringidos a la VPN; estaciones con acceso a ingesta HTTPS y puertos necesarios de señalización/relay |
 | Datos y auditoría | Borrador con controles incompletos | PostgreSQL, controles de acceso RBAC/TOTP, bitácora encadenada, política de retención |
 | Capturas | Solo bajo demanda, con motivo obligatorio, aviso visible y horario 08:00–18:00 (implementado en el agente) | Solo bajo demanda, con motivo y aviso visible dentro del horario autorizado |
+| Sesiones y correlación | Tabla `remote_sessions` (inicio, fin, duración); cada registro de telemetría y Sysmon queda vinculado a su sesión; estado **Sin señal** tras 60 s sin reportes | Correlación con los registros del servidor RustDesk (`hbbs`/`hbbr`) y ventanas temporales en PostgreSQL |
+| Alertas | Bot de Telegram opcional: inicio/fin de sesión, sin señal, inactividad en sesión y capturas pedidas; comandos `/estado` y `/sesiones`; solo metadatos | Alertas dentro de la red del proyecto |
 
 **Importante:** el código y los comandos siguientes corresponden al borrador de Unidad I y **no implementan ni demuestran** todos los controles de la arquitectura de Unidad II. No exponer `8000/TCP` ni los puertos de RustDesk directamente a internet. La implementación integral, las pruebas de seguridad, el despliegue con cinco estaciones y el cumplimiento de los criterios de aceptación quedan **pendientes para la Unidad III**.
 
@@ -77,6 +79,9 @@ En este **borrador de laboratorio**, el dashboard HTTP puede exponerse en `http:
 
 El dashboard del borrador pide usuario y contraseña (HTTP Basic).
 El script genera `server/.env` con una contraseña aleatoria (`cat server/.env` para verla); también puede crearse a mano a partir de `server/.env.example`.
+
+### Alertas por Telegram (opcional)
+Si se definen `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` en `server/.env`, el servidor avisa al supervisor cuando una estación inicia o termina una sesión remota, queda sin señal, permanece inactiva durante una sesión o recibe una orden de captura, y responde a `/estado` y `/sesiones`. Solo se envían metadatos: nunca capturas ni títulos de ventana. Telegram es un servicio externo, por lo que esta función es opcional y está desactivada por defecto. Los pasos están en el [Manual de Despliegue](docs/MANUAL_DESPLIEGUE.md#35-alertas-por-telegram-opcional).
 
 ### Política de capturas de pantalla (Ley N° 31572)
 * **Solo bajo demanda:** las capturas automáticas están desactivadas por defecto (`auto_screenshot_interval = 0`).
