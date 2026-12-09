@@ -32,13 +32,27 @@ sudo ufw --force enable
 echo "=== 4. Creando carpetas de almacenamiento ==="
 mkdir -p data db_data screenshots
 
-echo "=== 5. Levantando contenedores (RustDesk hbbs/hbbr + API Dashboard) ==="
+echo "=== 5. Generando credenciales del Dashboard (server/.env) ==="
+if [ ! -f .env ]; then
+    DASH_PASS=$(head -c 18 /dev/urandom | base64 | tr -d '/+=')
+    {
+        echo "DASHBOARD_USER=supervisor"
+        echo "DASHBOARD_PASSWORD=${DASH_PASS}"
+    } > .env
+    chmod 600 .env
+    echo "Archivo .env creado con una contraseña aleatoria."
+else
+    echo "Se reutiliza el archivo .env existente."
+fi
+
+echo "=== 6. Levantando contenedores (RustDesk hbbs/hbbr + API Dashboard) ==="
 sudo docker compose up -d --build
 
 echo ""
 echo "=============================================================================="
 echo "¡Despliegue exitoso en Debian 12!"
 echo "Dashboard de Supervisión activo en: http://$(hostname -I | awk '{print $1}'):8000"
+echo "Usuario y contraseña del Dashboard: cat ./.env"
 echo "Para ver la llave pública de RustDesk para los clientes ejecuta:"
 echo "cat ./data/id_ed25519.pub"
 echo "=============================================================================="

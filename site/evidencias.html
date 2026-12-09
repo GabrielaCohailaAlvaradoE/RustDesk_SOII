@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Evidencias — RustDesk SO II</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css?v=2">
+</head>
+<body data-base="../">
+  <main>
+    <section class="block">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow" style="color:var(--teal)">Evidencias del proyecto</p>
+          <h2 style="font-size:clamp(28px,4vw,36px)">Pruebas, mediciones y sistema en funcionamiento</h2>
+          <p>Resultados de la prueba de concepto de la Unidad II, pruebas automatizadas de la API y capturas del dashboard.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>1. Prueba de concepto del agente</h2>
+          <p>Mediciones realizadas en la estación PC-05 el 12/11/2026, según la diapositiva 12 de la
+            <a href="ver.html?doc=presentacion-u2">presentación de la Unidad II</a>.</p>
+        </div>
+        <div class="grid grid-4">
+          <div class="card accent" style="--c:var(--green)"><div class="stat">60 / 60</div><p>paquetes generados y recibidos</p></div>
+          <div class="card accent" style="--c:var(--teal)"><div class="stat">9 / 9</div><p>paquetes recuperados tras una caída de red de 90 s (búfer offline)</p></div>
+          <div class="card accent" style="--c:var(--blue)"><div class="stat">31,6 MB</div><p>memoria promedio del agente (requisito &lt; 35 MB)</p></div>
+          <div class="card accent" style="--c:var(--amber)"><div class="stat">0,047 %</div><p>CPU promedio del agente (requisito &lt; 1,5 %)</p></div>
+        </div>
+        <div class="grid grid-2" style="margin-top:16px">
+          <div class="card" style="background:#eefaf6;border-color:#bfe8da">
+            <h3>Decisiones respaldadas por la PoC</h3>
+            <p>Búfer sin pérdida ni duplicados; medición de inactividad correcta; alteración de la bitácora detectada.</p>
+          </div>
+          <div class="card" style="background:#fff8ea;border-color:#f2d7a4">
+            <h3>Pendiente de validar en el piloto</h3>
+            <p>Prueba de extremo a extremo con RustDesk, Sysmon, WireGuard y PostgreSQL; 18 casos y 50 escenarios (TCE ≥ 98 %).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>2. Pruebas automatizadas de la API</h2>
+          <p>Script <a href="codigo.html#server/tests/test_api.py"><code>server/tests/test_api.py</code></a>: levanta la API con una base de datos temporal y verifica la seguridad y el flujo de capturas.
+            Última ejecución: 09/12/2026 — <strong>19 de 19 pruebas superadas</strong>.</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Caso de prueba</th><th>Resultado esperado</th><th>Estado</th></tr></thead>
+            <tbody id="testRows"></tbody>
+          </table>
+        </div>
+        <p style="margin-top:12px;color:var(--muted);font-size:15px">Para repetirlas: desde <code>server/</code>, ejecutar <code>pip install -r requirements.txt httpx</code> y luego <code>python tests/test_api.py</code>.</p>
+      </div>
+    </section>
+
+    <section class="block">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>3. Dashboard de supervisión en funcionamiento</h2>
+          <p>Capturas del dashboard del repositorio, tomadas el 09/12/2026 con <strong>datos de demostración</strong> enviados a la API (no son mediciones reales de las estaciones).</p>
+        </div>
+        <div class="grid" style="gap:28px">
+          <figure class="card">
+            <img src="img/dashboard.jpg" alt="Panel principal con seis estaciones: estado local o sesión remota, ventana activa, inactividad y uso de CPU y RAM" loading="lazy">
+            <figcaption><strong>Panel principal.</strong> Una tarjeta por estación: CLIENT_02 aparece en sesión remota activa y CLIENT_04 marcada como inactiva (184 s sin interacción).</figcaption>
+          </figure>
+          <div class="grid grid-2" style="gap:28px">
+            <figure class="card">
+              <img src="img/galeria.jpg" alt="Galería de capturas de CLIENT_02 con el motivo de cada captura y el supervisor que la pidió" loading="lazy">
+              <figcaption><strong>Galería.</strong> Cada captura registra el motivo obligatorio, el supervisor que la pidió y la ventana activa.</figcaption>
+            </figure>
+            <figure class="card">
+              <img src="img/timeline.jpg" alt="Línea de tiempo forense de CLIENT_02 con registros cada 5 segundos" loading="lazy">
+              <figcaption><strong>Timeline forense.</strong> Registros cada 5 s que distinguen sesión remota de actividad local, con ventana e inactividad.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>4. Trazabilidad del trabajo</h2>
+          <p>El historial completo de cambios del equipo está en el repositorio.</p>
+        </div>
+        <div class="grid grid-3">
+          <a class="card" style="--c:var(--navy-2)" id="commitsLink" target="_blank" rel="noopener">
+            <span class="kind">GitHub</span><h3>Historial de commits</h3><p>Cada cambio con su autor y fecha.</p><span class="go">Abrir ↗</span>
+          </a>
+          <a class="card" style="--c:var(--blue)" href="ver.html?doc=informe-u2">
+            <span class="kind">Informe U2</span><h3>Riesgos y controles</h3><p>12 riesgos evaluados y 18 controles propuestos (ISO/IEC 27005, NIST SP 800-30).</p><span class="go">Abrir →</span>
+          </a>
+          <a class="card" style="--c:var(--teal)" href="ver.html?doc=informe-u1">
+            <span class="kind">Informe U1</span><h3>Plan de validación</h3><p>Protocolo de 50 escenarios, métrica TCE y evaluación TAM.</p><span class="go">Abrir →</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="assets/site.js?v=2"></script>
+  <script>
+    SITE.chrome("evidencias");
+    document.getElementById("commitsLink").href = SITE.REPO_URL + "/commits/main";
+    const tests = [
+      ["Abrir el dashboard sin credenciales", "Rechazado (401)"],
+      ["Abrir el dashboard con contraseña incorrecta", "Rechazado (401)"],
+      ["Abrir el dashboard con credenciales válidas", "Página servida con escape anti-XSS"],
+      ["Consultar el resumen sin credenciales", "Rechazado (401)"],
+      ["Descargar una captura sin credenciales", "Rechazado (401)"],
+      ["Enviar telemetría con client_id \"../evil\"", "Rechazado (422)"],
+      ["Enviar telemetría con un título de ventana con HTML malicioso", "Aceptado y guardado como texto"],
+      ["Leer ese título desde la API", "Se devuelve sin ejecutar; el navegador lo escapa"],
+      ["Subir captura con client_id \"../../../tmp/pwn\" (recorrido de rutas)", "Rechazado (400)"],
+      ["Pedir captura con motivo de menos de 10 caracteres", "Rechazado (422)"],
+      ["Pedir captura sin credenciales", "Rechazado (401)"],
+      ["Pedir captura con motivo válido", "Orden en cola (200)"],
+      ["El agente consulta órdenes pendientes", "Recibe la orden, el motivo y el supervisor"],
+      ["El agente vuelve a consultar", "La orden ya no se repite"],
+      ["Subir dos capturas en el mismo segundo", "Nombres de archivo distintos"],
+      ["Consultar la galería", "Incluye motivo y supervisor"],
+      ["Descargar una captura con credenciales", "Imagen servida (200)"],
+      ["Descargar con nombre de archivo no válido", "Rechazado (400)"],
+      ["Enviar telemetría con token incorrecto", "Rechazado (403)"]
+    ];
+    document.getElementById("testRows").innerHTML = tests.map((t, i) =>
+      `<tr><td>${i + 1}</td><td>${SITE.esc(t[0])}</td><td>${SITE.esc(t[1])}</td><td><span class="badge ok">Superada</span></td></tr>`).join("");
+  </script>
+</body>
+</html>

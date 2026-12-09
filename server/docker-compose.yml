@@ -36,4 +36,7 @@ services:
       - ./screenshots:/app/screenshots
     restart: unless-stopped
     environment:
-      - API_TOKEN=SECRET_TOKEN_UPT_2026
+      - API_TOKEN=${API_TOKEN:-SECRET_TOKEN_UPT_2026}
+      # Credenciales del Dashboard (definidas en server/.env, ver .env.example)
+      - DASHBOARD_USER=${DASHBOARD_USER:-supervisor}
+      - DASHBOARD_PASSWORD=${DASHBOARD_PASSWORD:-}

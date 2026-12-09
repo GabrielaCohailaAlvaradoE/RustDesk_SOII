@@ -4,6 +4,9 @@
 **Institución:** Universidad Privada de Tacna  
 **Docente:** Ing. Renzo Taco Coayla  
 
+**Sitio web del proyecto (GitHub Pages):** https://gabrielacohailaalvaradoe.github.io/RustDesk_SOII/
+Incluye los informes, la presentación, el manual de despliegue, el manual de usuario, el código fuente y las evidencias.
+
 ## Integrantes del Proyecto
 1. Cohaila Alvarado, Gabriela Estefania (2022075746)
 2. Lanchipa Salinas, Alessandro Giuseppe (2023077278)
@@ -41,6 +44,8 @@ A diferencia de las soluciones comerciales privativas (AnyDesk, TeamViewer), est
 │   ├── deploy_debian.sh        # Script automatizado de despliegue en Debian 12
 │   └── requirements.txt        # Dependencias del servidor
 │
+├── docs/                       # Manual de despliegue y manual de usuario
+├── site/ + index.html          # Sitio web del proyecto (GitHub Pages)
 ├── INFORME_CIENTIFICO_01_RUSTDESK.md  # Informe formal completo con normas APA 7
 ├── SECCION_3_METODOLOGIA.md           # Metodología y matriz de los 40 artículos
 └── .gitignore                  # Exclusión de temporales, bases de datos y logs
@@ -52,11 +57,11 @@ A diferencia de las soluciones comerciales privativas (AnyDesk, TeamViewer), est
 
 | Aspecto | Borrador de Unidad I (código actual) | Diseño de Unidad II (previsto para Unidad III) |
 | --- | --- | --- |
-| Dashboard/API | FastAPI por HTTP en puerto 8000, sin controles suficientes para exposición pública | Caddy + TLS 1.3 en TCP 443 dentro de WireGuard; API interna sin puerto público |
+| Dashboard/API | FastAPI por HTTP en puerto 8000 con login HTTP Basic; sin TLS, no apto para exposición pública | Caddy + TLS 1.3 en TCP 443 dentro de WireGuard; API interna sin puerto público |
 | Red y acceso remoto | Sin aislamiento VPN suficiente en el borrador | WireGuard; único puerto público previsto UDP 51820; Cloud Firewall y nftables |
 | RustDesk | Servicios `hbbs`/`hbbr` del borrador | Servicios restringidos a la VPN; estaciones con acceso a ingesta HTTPS y puertos necesarios de señalización/relay |
 | Datos y auditoría | Borrador con controles incompletos | PostgreSQL, controles de acceso RBAC/TOTP, bitácora encadenada, política de retención |
-| Capturas | Diseño inicial requiere revisión de privacidad | Solo bajo demanda, con motivo y aviso visible dentro del horario autorizado |
+| Capturas | Solo bajo demanda, con motivo obligatorio, aviso visible y horario 08:00–18:00 (implementado en el agente) | Solo bajo demanda, con motivo y aviso visible dentro del horario autorizado |
 
 **Importante:** el código y los comandos siguientes corresponden al borrador de Unidad I y **no implementan ni demuestran** todos los controles de la arquitectura de Unidad II. No exponer `8000/TCP` ni los puertos de RustDesk directamente a internet. La implementación integral, las pruebas de seguridad, el despliegue con cinco estaciones y el cumplimiento de los criterios de aceptación quedan **pendientes para la Unidad III**.
 
@@ -69,6 +74,15 @@ chmod +x deploy_debian.sh
 ./deploy_debian.sh
 ```
 En este **borrador de laboratorio**, el dashboard HTTP puede exponerse en `http://<IP_DEBIAN>:8000` según el despliegue heredado. **No es la configuración aprobada para producción ni para la Unidad III.** En el diseño objetivo, el acceso al dashboard será por **HTTPS/TLS 1.3, TCP 443, únicamente a través de WireGuard**, sin publicación pública de la API ni PostgreSQL.
+
+El dashboard del borrador pide usuario y contraseña (HTTP Basic).
+El script genera `server/.env` con una contraseña aleatoria (`cat server/.env` para verla); también puede crearse a mano a partir de `server/.env.example`.
+
+### Política de capturas de pantalla (Ley N° 31572)
+* **Solo bajo demanda:** las capturas automáticas están desactivadas por defecto (`auto_screenshot_interval = 0`).
+* **Motivo obligatorio:** el supervisor debe escribir un motivo (mínimo 10 caracteres), que queda registrado junto con la captura y el usuario que la pidió.
+* **Aviso visible:** el trabajador ve un mensaje en pantalla con el motivo cada vez que se toma una captura.
+* **Horario laboral:** el agente rechaza capturas fuera de `work_hours_start`–`work_hours_end` (sección `[PRIVACY]` de `config.ini`, por defecto 08:00–18:00).
 
 ### 2. Clientes (Estaciones Windows)
 1. Instalar el cliente oficial de **RustDesk** y configurar la IP del servidor Debian y la llave pública Ed25519.

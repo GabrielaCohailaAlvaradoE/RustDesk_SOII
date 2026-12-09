@@ -7,7 +7,9 @@ Características:
 1. Inactividad física mediante Win32 API (GetLastInputInfo).
 2. Detección de sesión activa de RustDesk (%AppData%\\RustDesk\\log).
 3. Extracción de eventos de Sysmon (EID 1: Procesos, EID 11: Archivos).
-4. Módulo de captura de pantalla comprimida (JPEG) bajo demanda.
+4. Módulo de captura de pantalla comprimida (JPEG) bajo demanda, con motivo
+   obligatorio, aviso visible al trabajador y restricción de horario laboral
+   (principio de proporcionalidad y desconexión digital, Ley N° 31572).
 5. Buffer local SQLite (resistencia ante caídas de red o reinicios de Debian).
 """
 
@@ -18,24 +20,30 @@ import json
 import socket
 import logging
 import sqlite3
+import threading
 import configparser
 import ctypes
 import subprocess
-from datetime import datetime, timezone
+from datetime import datetime, timezone, time as dtime
 from io import BytesIO
 
 import requests
 import psutil
 from PIL import ImageGrab
 
+# Carpeta del agente: junto al .exe (PyInstaller) o junto a este script.
+# config.ini, el log y el búfer offline se buscan aquí, sin depender del
+# directorio desde el que se lance (acceso directo, Programador de tareas, etc.).
+BASE_DIR = os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else os.path.dirname(os.path.abspath(__file__))
+
 # Configuración de Logging
+_log_handlers = [logging.FileHandler(os.path.join(BASE_DIR, "agent_activity.log"), encoding="utf-8")]
+if sys.stdout is not None:  # En modo --windowed no hay consola
+    _log_handlers.append(logging.StreamHandler(sys.stdout))
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(message)s",
-    handlers=[
-        logging.StreamHandler(sys.stdout),
-        logging.FileHandler("agent_activity.log", encoding="utf-8")
-    ]
+    handlers=_log_handlers
 )
 logger = logging.getLogger("RustDeskAgent")
 
@@ -165,11 +173,47 @@ def capture_screen_bytes(quality: int = 65) -> bytes:
         return b""
 
 
+def notify_user_capture(reason: str, requested_by: str = ""):
+    """
+    Muestra un aviso visible al teletrabajador indicando que se tomó una
+    captura de pantalla y su motivo. Se ejecuta en un hilo aparte para no
+    bloquear el ciclo de telemetría.
+    """
+    quien = f" por {requested_by}" if requested_by else ""
+    text = (
+        f"El supervisor{quien} tomó una captura de pantalla de este equipo.\n\n"
+        f"Motivo: {reason or 'Captura periódica configurada'}\n"
+        f"Hora: {datetime.now().strftime('%H:%M:%S')}\n\n"
+        "Aviso emitido conforme a la Ley N° 31572 (Teletrabajo)."
+    )
+    MB_OK, MB_ICONINFORMATION, MB_SETFOREGROUND, MB_TOPMOST = 0x0, 0x40, 0x10000, 0x40000
+
+    def _show():
+        try:
+            ctypes.windll.user32.MessageBoxW(
+                0, text, "Aviso de supervisión - Captura de pantalla",
+                MB_OK | MB_ICONINFORMATION | MB_SETFOREGROUND | MB_TOPMOST,
+            )
+        except Exception as e:
+            logger.warning(f"No se pudo mostrar el aviso de captura: {e}")
+
+    threading.Thread(target=_show, daemon=True).start()
+
+
+def parse_hhmm(value: str, default: dtime) -> dtime:
+    try:
+        h, m = value.strip().split(":")
+        return dtime(int(h), int(m))
+    except Exception:
+        logger.warning(f"Hora inválida en config.ini: '{value}'. Se usa {default.strftime('%H:%M')}.")
+        return default
+
+
 # ----------------------------------------------------------------------
 # 5. Búfer Local SQLite (Resistencia a Desconexiones)
 # ----------------------------------------------------------------------
 class LocalBuffer:
-    def __init__(self, db_path: str = "offline_buffer.db"):
+    def __init__(self, db_path: str = os.path.join(BASE_DIR, "offline_buffer.db")):
         self.db_path = db_path
         self._init_db()
 
@@ -217,7 +261,7 @@ class LocalBuffer:
 # 6. Agente Principal de Telemetría
 # ----------------------------------------------------------------------
 class TelemetryAgent:
-    def __init__(self, config_path: str = "config.ini"):
+    def __init__(self, config_path: str = os.path.join(BASE_DIR, "config.ini")):
         self.config = configparser.ConfigParser()
         if not os.path.exists(config_path):
             logger.error(f"Falta config.ini en {os.path.abspath(config_path)}")
@@ -236,8 +280,14 @@ class TelemetryAgent:
         self.heartbeat_interval = self.config.getint("TELEMETRY", "heartbeat_interval", fallback=5)
         self.idle_threshold = self.config.getint("TELEMETRY", "idle_threshold_seconds", fallback=60)
         self.enable_sysmon = self.config.getboolean("TELEMETRY", "enable_sysmon", fallback=True)
-        self.auto_screenshot_interval = self.config.getint("TELEMETRY", "auto_screenshot_interval", fallback=300)
+        # Capturas automáticas desactivadas por defecto (proporcionalidad, Ley N° 31572)
+        self.auto_screenshot_interval = self.config.getint("TELEMETRY", "auto_screenshot_interval", fallback=0)
         self.screenshot_quality = self.config.getint("TELEMETRY", "screenshot_quality", fallback=65)
+
+        # Privacidad: horario laboral permitido para capturas y aviso visible
+        self.work_start = parse_hhmm(self.config.get("PRIVACY", "work_hours_start", fallback="08:00"), dtime(8, 0))
+        self.work_end = parse_hhmm(self.config.get("PRIVACY", "work_hours_end", fallback="18:00"), dtime(18, 0))
+        self.notify_on_capture = self.config.getboolean("PRIVACY", "notify_on_capture", fallback=True)
         
         self.base_url = f"{self.protocol}://{self.server_host}:{self.server_port}/api/v1"
         self.headers = {
@@ -249,6 +299,19 @@ class TelemetryAgent:
         self.last_screenshot_time = time.time()
         logger.info(f"Agente inicializado para: {self.client_id} ({self.student_name})")
         logger.info(f"Destino Debian: {self.base_url}")
+        logger.info(
+            f"Capturas permitidas solo entre {self.work_start.strftime('%H:%M')} y "
+            f"{self.work_end.strftime('%H:%M')} | Aviso al usuario: {'sí' if self.notify_on_capture else 'no'} | "
+            f"Automáticas: {'cada ' + str(self.auto_screenshot_interval) + ' s' if self.auto_screenshot_interval > 0 else 'desactivadas'}"
+        )
+
+    def is_within_work_hours(self) -> bool:
+        """Desconexión digital: no se capturan pantallas fuera del horario laboral."""
+        now = datetime.now().time()
+        if self.work_start <= self.work_end:
+            return self.work_start <= now < self.work_end
+        # Horario que cruza la medianoche (ej. 22:00 - 06:00)
+        return now >= self.work_start or now < self.work_end
 
     def collect_payload(self) -> dict:
         idle_secs = get_idle_seconds()
@@ -308,8 +371,13 @@ class TelemetryAgent:
                 
                 # Revisar si el supervisor pidió captura inmediata desde el Dashboard
                 if data.get("request_screenshot", False):
-                    logger.info("Orden de captura bajo demanda recibida desde el Dashboard.")
-                    self.send_screenshot(trigger="demand")
+                    reason = data.get("screenshot_reason", "")
+                    logger.info(f"Orden de captura bajo demanda recibida desde el Dashboard. Motivo: {reason}")
+                    self.send_screenshot(
+                        trigger="demand",
+                        reason=reason,
+                        requested_by=data.get("requested_by", ""),
+                    )
             else:
                 logger.warning(f"Error servidor: HTTP {resp.status_code}. Guardando en buffer local...")
                 self.buffer.push(payload)
@@ -317,18 +385,31 @@ class TelemetryAgent:
             logger.warning("Servidor Debian no responde. Registro guardado en buffer offline.")
             self.buffer.push(payload)
 
-    def send_screenshot(self, trigger: str = "periodic"):
+    def send_screenshot(self, trigger: str = "periodic", reason: str = "", requested_by: str = ""):
+        if not self.is_within_work_hours():
+            logger.info(
+                f"Captura ({trigger}) rechazada: fuera del horario laboral "
+                f"{self.work_start.strftime('%H:%M')}-{self.work_end.strftime('%H:%M')} (desconexión digital)."
+            )
+            return
+
         url = f"{self.base_url}/screenshot"
         img_bytes = capture_screen_bytes(quality=self.screenshot_quality)
         if not img_bytes:
             return
-            
+
+        # Aviso visible al trabajador (después de capturar, para no aparecer en la imagen)
+        if self.notify_on_capture:
+            notify_user_capture(reason, requested_by)
+
         files = {"file": ("screenshot.jpg", img_bytes, "image/jpeg")}
         data = {
             "client_id": self.client_id,
             "timestamp_utc": datetime.now(timezone.utc).isoformat(),
             "trigger": trigger,
-            "window_title": get_foreground_window_title()
+            "window_title": get_foreground_window_title(),
+            "reason": reason or ("Captura periódica configurada" if trigger == "periodic" else ""),
+            "requested_by": requested_by,
         }
         try:
             resp = requests.post(url, files=files, data=data, headers=self.headers, timeout=8)

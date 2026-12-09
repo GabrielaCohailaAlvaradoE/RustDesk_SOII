@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Documentos — RustDesk SO II</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+  <link rel="stylesheet" href="assets/style.css?v=2">
+  <style>
+    .slides { background: var(--navy); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); }
+    .slides:fullscreen { display: flex; flex-direction: column; justify-content: center; border-radius: 0; padding: 2vh 2vw; }
+    .slides canvas { display: block; width: 100%; height: auto; border-radius: 8px; background: #fff; }
+    .slides:fullscreen canvas { max-height: 88vh; width: auto; max-width: 100%; margin: 0 auto; }
+    .slide-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; color: #c3d1e3; flex-wrap: wrap; }
+    .slide-bar button { font: inherit; font-weight: 600; font-size: 14px; background: rgba(255,255,255,.08); color: #fff; border: 1px solid rgba(255,255,255,.18); border-radius: 9px; padding: 8px 14px; cursor: pointer; }
+    .slide-bar button:hover:not(:disabled) { background: rgba(255,255,255,.16); }
+    .slide-bar button:disabled { opacity: .4; cursor: default; }
+    .slide-bar .count { font-variant-numeric: tabular-nums; font-weight: 600; }
+    .pages { display: flex; flex-direction: column; gap: 14px; }
+    .page { background: #fff; border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow); position: relative; overflow: hidden; }
+    .page canvas { display: block; width: 100%; height: auto; }
+    .page .pno { position: absolute; right: 10px; bottom: 8px; font-size: 12px; color: var(--muted); background: rgba(255,255,255,.85); padding: 1px 8px; border-radius: 6px; }
+    .page-hint { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
+  </style>
+</head>
+<body data-base="../">
+  <main class="wrap">
+    <div class="doc-layout">
+      <aside class="doc-side">
+        <div id="docList"></div>
+        <div class="toc" id="toc"></div>
+      </aside>
+      <article>
+        <div class="doc-head">
+          <h1 id="docTitle">Cargando…</h1>
+          <div id="docActions" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+        </div>
+        <div id="docBody"><p class="loading">Cargando documento…</p></div>
+      </article>
+    </div>
+  </main>
+
+  <script src="assets/site.js?v=2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+  (function () {
+    const { DOCS, REPO_URL, esc } = SITE;
+    const params = new URLSearchParams(location.search);
+    const doc = DOCS.find(d => d.id === params.get("doc")) || DOCS[0];
+    const navKey = doc.group === "Presentación" ? "presentacion" : doc.group === "Manuales" ? "manuales" : "documentos";
+    SITE.chrome(navKey);
+    document.title = doc.title + " — RustDesk SO II";
+
+    // Lista lateral de documentos agrupados
+    const groups = [...new Set(DOCS.map(d => d.group))];
+    document.getElementById("docList").innerHTML = groups.map(g => `
+      <h4>${esc(g)}</h4>
+      ${DOCS.filter(d => d.group === g).map(d =>
+        `<a href="ver.html?doc=${d.id}" ${d.id === doc.id ? 'aria-current="page"' : ""}>${esc(d.title)}</a>`).join("")}
+    `).join("");
+
+    document.getElementById("docTitle").textContent = doc.title;
+    const srcUrl = "../" + doc.src;
+    const actions = document.getElementById("docActions");
+    const ghUrl = `${REPO_URL}/blob/main/${doc.src}`;
+    actions.innerHTML = doc.type === "md"
+      ? `<a class="btn btn-light" href="${ghUrl}" target="_blank" rel="noopener">Ver en GitHub ↗</a>`
+      : `<a class="btn btn-light" href="${srcUrl}" target="_blank" rel="noopener">Abrir PDF ↗</a>`;
+
+    const body = document.getElementById("docBody");
+    const fail = (msg) => {
+      body.innerHTML = `<div class="note"><strong>No se pudo cargar el documento.</strong> ${esc(msg)}<br>
+        Puedes verlo directamente en <a href="${ghUrl}" target="_blank" rel="noopener">GitHub</a>.</div>`;
+    };
+
+    if (doc.type === "md") renderMarkdown().catch(e => fail(e.message));
+    else renderPdf(doc.type === "slides").catch(e => fail(e.message));
+
+    // ------------------------------------------------------------------
+    // Markdown (+ Mermaid + KaTeX)
+    // ------------------------------------------------------------------
+    function slugify(t) {
+      return t.toLowerCase().replace(/<[^>]+>/g, "").replace(/[*_`]/g, "").trim()
+        .replace(/[^\p{L}\p{N}\s-]/gu, "").replace(/\s+/g, "-");
+    }
+
+    async function renderMarkdown() {
+      const res = await fetch(srcUrl);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      let md = await res.text();
+
+      // Limpieza de artefactos de exportación desde Google Docs
+      md = md.replace(/^!\[\]\[image\d+\]\s*$/gm, "");                 // imágenes sin definición
+      md = md.replace(/^[ \t]*\d+\.[ \t]+(#{1,6}[ \t])/gm, "$1");         // "1. ## Título" -> "## Título"
+
+      // Proteger fórmulas antes de Markdown
+      const math = [];
+      const keep = (tex, display) => { math.push({ tex, display }); return `@@MATH${math.length - 1}@@`; };
+      md = md.replace(/\$\$([\s\S]+?)\$\$/g, (_, t) => keep(t, true));
+      md = md.replace(/(?<![\\$])\$(?!\s)([^$\n]+?)(?<![\s\\])\$(?!\d)/g, (_, t) => keep(t, false));
+
+      const used = new Set();
+      const renderer = new marked.Renderer();
+      renderer.heading = function (text, level) {
+        let id;
+        const m = text.match(/\s*\{#([^}]+)\}\s*$/);
+        if (m) { id = m[1]; text = text.slice(0, m.index); }
+        id = id || slugify(text) || "seccion";
+        let unique = id, i = 2;
+        while (used.has(unique)) unique = `${id}-${i++}`;
+        used.add(unique);
+        return `<h${level} id="${esc(unique)}">${text}</h${level}>`;
+      };
+      let html = marked.parse(md, { renderer, gfm: true, breaks: false });
+
+      html = html.replace(/@@MATH(\d+)@@/g, (_, n) => {
+        const { tex, display } = math[+n];
+        try { return katex.renderToString(tex, { displayMode: display, throwOnError: false }); }
+        catch { return esc(tex); }
+      });
+
+      const prose = document.createElement("div");
+      prose.className = "prose";
+      prose.innerHTML = html;
+
+      // Diagramas Mermaid
+      prose.querySelectorAll("pre > code.language-mermaid").forEach(code => {
+        const div = document.createElement("div");
+        div.className = "mermaid";
+        div.textContent = code.textContent;
+        code.parentElement.replaceWith(div);
+      });
+
+      // Enlaces relativos del repositorio -> visor o GitHub
+      const dir = doc.src.includes("/") ? doc.src.slice(0, doc.src.lastIndexOf("/") + 1) : "";
+      prose.querySelectorAll("a[href]").forEach(a => {
+        const href = a.getAttribute("href");
+        if (/^(https?:|mailto:|#)/.test(href)) {
+          if (/^https?:/.test(href)) { a.target = "_blank"; a.rel = "noopener"; }
+          return;
+        }
+        const path = new URL(href, "https://x/" + dir).pathname.slice(1);
+        const target = DOCS.find(d => d.src === path);
+        a.href = target ? `ver.html?doc=${target.id}` : `${REPO_URL}/blob/main/${path}`;
+        if (!target) { a.target = "_blank"; a.rel = "noopener"; }
+      });
+
+      body.innerHTML = "";
+      body.appendChild(prose);
+      repairAnchors(prose);
+
+      // Índice lateral (h1/h2)
+      const heads = [...prose.querySelectorAll("h1, h2")];
+      const minLvl = Math.min(...heads.map(h => +h.tagName[1]));
+      if (heads.length > 2) {
+        document.getElementById("toc").innerHTML = `<h4>En este documento</h4>` + heads.map(h =>
+          `<a class="lvl-${+h.tagName[1] - minLvl + 1}" href="#${encodeURIComponent(h.id)}">${esc(h.textContent)}</a>`).join("");
+      }
+
+      mermaid.initialize({ startOnLoad: false, theme: "neutral", securityLevel: "strict", fontFamily: "Inter, sans-serif" });
+      try { await mermaid.run({ querySelector: ".prose .mermaid" }); } catch (e) { console.warn("Mermaid:", e); }
+
+      if (location.hash) {
+        const el = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+        if (el) el.scrollIntoView();
+      }
+    }
+
+    // Enlaces del índice cuyo destino no tiene ancla (títulos exportados como
+    // texto en negrita): se busca el título por su texto y se le asigna el id.
+    function repairAnchors(root) {
+      const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+        .replace(/^[\s\d.]+/, "").replace(/[^a-z0-9ñ ]+/g, " ").replace(/\s+/g, " ").trim();
+      const candidates = [...root.querySelectorAll("h1, h2, h3, h4, h5, h6, strong")]
+        .filter(el => !el.closest("a"))
+        .map(el => ({ el, key: norm(el.textContent) })).filter(c => c.key.length > 4);
+      root.querySelectorAll('a[href^="#"]').forEach(a => {
+        const id = decodeURIComponent(a.getAttribute("href").slice(1));
+        if (!id || document.getElementById(id)) return;
+        const key = norm(a.textContent);
+        const words = new Set(key.split(" ").filter(w => w.length > 3));
+        const overlap = c => {
+          const cw = new Set(c.key.split(" ").filter(w => w.length > 3));
+          const common = [...words].filter(w => cw.has(w)).length;
+          return common / Math.max(1, Math.min(words.size, cw.size));
+        };
+        const bestHeading = () => candidates.filter(c => /^H\d$/.test(c.el.tagName))
+          .map(c => ({ c, s: overlap(c) })).filter(x => x.s >= 0.75)
+          .sort((a, b) => b.s - a.s)[0]?.c;
+        const hit = candidates.find(c => c.key === key)
+          || candidates.find(c => c.key.startsWith(key) || key.startsWith(c.key))
+          || bestHeading();
+        if (!hit) return;
+        const target = /^H\d$/.test(hit.el.tagName) ? hit.el : (hit.el.closest("p, li") || hit.el);
+        if (target.id) a.setAttribute("href", "#" + target.id);
+        else { target.id = id; target.style.scrollMarginTop = "84px"; }
+      });
+    }
+
+    // ------------------------------------------------------------------
+    // PDF con PDF.js (documento completo o diapositivas)
+    // ------------------------------------------------------------------
+    async function renderPdf(asSlides) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      const pdf = await pdfjsLib.getDocument(srcUrl).promise;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      async function draw(pageNo, canvas, cssWidth) {
+        const page = await pdf.getPage(pageNo);
+        const base = page.getViewport({ scale: 1 });
+        const scale = (cssWidth / base.width) * dpr;
+        const vp = page.getViewport({ scale });
+        canvas.width = Math.floor(vp.width);
+        canvas.height = Math.floor(vp.height);
+        await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
+      }
+
+      if (asSlides) {
+        body.innerHTML = `
+          <div class="slides" id="slides">
+            <canvas id="slideCanvas" aria-label="Diapositiva"></canvas>
+            <div class="slide-bar">
+              <button id="prev">← Anterior</button>
+              <span class="count" id="count"></span>
+              <span style="display:flex;gap:8px">
+                <button id="full">Pantalla completa</button>
+                <button id="next">Siguiente →</button>
+              </span>
+            </div>
+          </div>
+          <p class="page-hint" style="margin-top:10px">Usa las flechas ← → del teclado para avanzar.</p>`;
+        const box = document.getElementById("slides");
+        const canvas = document.getElementById("slideCanvas");
+        let cur = 1, busy = false;
+        const show = async (n) => {
+          if (busy) return;
+          busy = true;
+          cur = Math.max(1, Math.min(pdf.numPages, n));
+          const w = document.fullscreenElement ? Math.min(innerWidth * .96, (innerHeight * .88) * 16 / 9) : canvas.parentElement.clientWidth - 28;
+          await draw(cur, canvas, w);
+          document.getElementById("count").textContent = `${cur} / ${pdf.numPages}`;
+          document.getElementById("prev").disabled = cur === 1;
+          document.getElementById("next").disabled = cur === pdf.numPages;
+          busy = false;
+        };
+        document.getElementById("prev").onclick = () => show(cur - 1);
+        document.getElementById("next").onclick = () => show(cur + 1);
+        document.getElementById("full").onclick = () => document.fullscreenElement ? document.exitFullscreen() : box.requestFullscreen();
+        document.addEventListener("fullscreenchange", () => show(cur));
+        document.addEventListener("keydown", e => {
+          if (e.key === "ArrowRight" || e.key === "PageDown") show(cur + 1);
+          if (e.key === "ArrowLeft" || e.key === "PageUp") show(cur - 1);
+        });
+        let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => show(cur), 200); });
+        await show(1);
+        return;
+      }
+
+      body.innerHTML = `<p class="page-hint">${pdf.numPages} páginas.</p><div class="pages" id="pages"></div>`;
+      const pages = document.getElementById("pages");
+      const first = await pdf.getPage(1);
+      const ratio = first.getViewport({ scale: 1 }).height / first.getViewport({ scale: 1 }).width;
+      // Cada página se dibuja en un canvas temporal y se guarda como imagen JPEG
+      // (mucho menos memoria que mantener 50 canvas a alta resolución).
+      async function renderPage(wrap) {
+        if (wrap.dataset.done) return;
+        wrap.dataset.done = "1";
+        const c = document.createElement("canvas");
+        await draw(+wrap.dataset.page, c, wrap.clientWidth || 800);
+        const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.88));
+        const img = new Image();
+        img.alt = `Página ${wrap.dataset.page}`;
+        img.style.cssText = "display:block;width:100%;height:auto";
+        img.src = URL.createObjectURL(blob);
+        await img.decode().catch(() => {});
+        wrap.querySelector(".ph").replaceWith(img);
+        c.width = c.height = 0;
+      }
+      const io = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
+        entries.forEach(en => { if (en.isIntersecting) { io.unobserve(en.target); renderPage(en.target); } });
+      }, { rootMargin: "800px 0px" }) : null;
+      const wraps = [];
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const wrap = document.createElement("div");
+        wrap.className = "page";
+        wrap.dataset.page = i;
+        wrap.innerHTML = `<div class="ph" style="aspect-ratio:${1 / ratio}"></div><span class="pno">${i}</span>`;
+        pages.appendChild(wrap);
+        wraps.push(wrap);
+        if (io) io.observe(wrap);
+      }
+      // Las primeras páginas se muestran de inmediato; sin IntersectionObserver, todas en orden.
+      for (const w of (io ? wraps.slice(0, 2) : wraps)) await renderPage(w);
+    }
+  })();
+  </script>
+</body>
+</html>

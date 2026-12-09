@@ -21,3 +21,7 @@ agent_activity.log
 dist/
 build/
 *.spec
+
+# Secretos de despliegue
+.env
+!.env.example

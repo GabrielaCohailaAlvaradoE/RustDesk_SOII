@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RustDesk SO II — Seguimiento de conexiones remotas</title>
+  <meta name="description" content="Proyecto de Sistemas Operativos II (UPT): seguimiento y análisis de conexiones de escritorio remoto con RustDesk y telemetría de Windows. Informes, presentación, manuales, código y evidencias.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="site/assets/style.css?v=2">
+</head>
+<body data-base="">
+
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <p class="eyebrow">Sistemas Operativos II · Universidad Privada de Tacna</p>
+        <h1>Seguimiento y análisis de conexiones remotas <span>con RustDesk</span></h1>
+        <p class="lead">
+          Plataforma autohospedada que une las sesiones de RustDesk con la telemetría de Windows
+          (inactividad, procesos y archivos) para reconstruir lo que ocurrió en cada conexión remota,
+          sin registrar teclas ni cámara.
+        </p>
+        <div class="hero-meta">
+          <span class="pill">RustDesk Server OSS</span>
+          <span class="pill">Debian 12 + Docker</span>
+          <span class="pill">FastAPI</span>
+          <span class="pill">Agente Windows + Sysmon</span>
+          <span class="pill">Ley N° 31572</span>
+        </div>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#material">Ver material del proyecto</a>
+          <a class="btn btn-ghost" href="site/ver.html?doc=presentacion-u2">Presentación</a>
+        </div>
+      </div>
+
+      <svg class="topo" viewBox="0 0 400 330" role="img" aria-label="Topología: cinco estaciones Windows y un puesto de administración conectados a un servidor central">
+        <defs>
+          <style>
+            .ln { stroke: #2b8f8a; stroke-width: 1.5; }
+            .nd { fill: #16365a; stroke: #2d5b86; }
+            .ic { fill: none; stroke: #8fe9db; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+            .lb { fill: #9fb3cc; font: 600 11px Inter, sans-serif; text-anchor: middle; }
+          </style>
+        </defs>
+        <g class="ln">
+          <line x1="200" y1="160" x2="70" y2="60"/><line x1="200" y1="160" x2="330" y2="60"/>
+          <line x1="200" y1="160" x2="50" y2="200"/><line x1="200" y1="160" x2="350" y2="200"/>
+          <line x1="200" y1="160" x2="130" y2="285"/><line x1="200" y1="160" x2="270" y2="285"/>
+        </g>
+        <g>
+          <rect x="35" y="35" width="70" height="50" rx="12" class="nd"/><path class="ic" d="M58 52h24v14H58zM53 70h34"/>
+          <text x="70" y="102" class="lb">PC-01</text>
+          <rect x="295" y="35" width="70" height="50" rx="12" class="nd"/><path class="ic" d="M318 52h24v14h-24zM313 70h34"/>
+          <text x="330" y="102" class="lb">PC-02</text>
+          <rect x="15" y="175" width="70" height="50" rx="12" class="nd"/><path class="ic" d="M38 192h24v14H38zM33 210h34"/>
+          <text x="50" y="242" class="lb">PC-03</text>
+          <rect x="315" y="175" width="70" height="50" rx="12" class="nd"/><path class="ic" d="M338 192h24v14h-24zM333 210h34"/>
+          <text x="350" y="242" class="lb">PC-04</text>
+          <rect x="95" y="262" width="70" height="46" rx="12" class="nd"/><path class="ic" d="M118 277h24v14h-24zM113 295h34"/>
+          <rect x="235" y="262" width="70" height="46" rx="12" class="nd" style="fill:#3a2f16;stroke:#8a6a2a"/>
+          <path d="M262 283a6 6 0 1 0 0.1 0M252 300c2-7 18-7 20 0" style="fill:none;stroke:#f0b45a;stroke-width:2;stroke-linecap:round"/>
+        </g>
+        <text x="130" y="320" class="lb" style="font-size:10px">PC-05</text>
+        <text x="270" y="320" class="lb" style="font-size:10px;fill:#f0b45a">PC-ADM</text>
+        <rect x="150" y="118" width="100" height="84" rx="16" fill="#0e5a5d" stroke="#5eead4" stroke-width="2"/>
+        <rect x="178" y="138" width="44" height="14" rx="4" fill="#5eead4"/><rect x="178" y="158" width="44" height="14" rx="4" fill="#5eead4"/>
+        <circle cx="212" cy="145" r="2" fill="#0e5a5d"/><circle cx="212" cy="165" r="2" fill="#0e5a5d"/>
+        <text x="200" y="192" class="lb" style="fill:#d6fff7">Servidor</text>
+      </svg>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>El problema y el objetivo</h2>
+        <p>La conexión remota existe, pero reconstruir lo que ocurrió obliga a unir fuentes dispersas.</p>
+      </div>
+      <div class="grid grid-3">
+        <div class="card accent" style="--c: var(--blue)">
+          <h3>RustDesk</h3>
+          <p>Confirma que hubo una sesión remota, pero no describe la actividad del equipo durante ella.</p>
+        </div>
+        <div class="card accent" style="--c: var(--teal)">
+          <h3>Windows / Sysmon</h3>
+          <p>Registra procesos y archivos, sin asociarlos automáticamente a cada sesión.</p>
+        </div>
+        <div class="card accent" style="--c: var(--amber)">
+          <h3>Evidencia local</h3>
+          <p>Queda repartida entre equipos y puede perderse, alterarse o consultarse tarde.</p>
+        </div>
+      </div>
+      <div class="dark-panel" style="margin-top:16px">
+        <p class="eyebrow">Objetivo</p>
+        <h3 style="margin:0 0 6px;font-size:22px">Una línea de tiempo central, sincronizada y verificable</h3>
+        <p style="margin:0">Centralizar las sesiones y los registros de Windows, relacionarlos por estación e intervalo de tiempo,
+          y auditar con límites de privacidad claros. Meta del piloto: 5 estaciones + 1 supervisor, con ≥ 98 % de eventos recuperados.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="material">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Material del proyecto</h2>
+        <p>Todo se puede leer directamente en el navegador.</p>
+      </div>
+      <div class="grid grid-3" id="materialGrid"></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Estado de la arquitectura</h2>
+        <p>Qué está implementado en el código del repositorio y qué está diseñado para la Unidad III.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Aspecto</th><th>Implementado (borrador de laboratorio)</th><th>Diseño Unidad II (previsto para Unidad III)</th></tr></thead>
+          <tbody>
+            <tr><td><strong>RustDesk</strong></td><td><span class="badge ok">Implementado</span> <code>hbbs</code> / <code>hbbr</code> en Docker con llave Ed25519</td><td>Servicios restringidos a la VPN</td></tr>
+            <tr><td><strong>Agente Windows</strong></td><td><span class="badge ok">Implementado</span> Inactividad (<code>GetLastInputInfo</code>), ventana activa, CPU/RAM, estado de RustDesk, Sysmon EID 1/11, búfer offline SQLite</td><td>Servicio + asistente de sesión, Sysmon EID 1/11/4/16, búfer de 72 h</td></tr>
+            <tr><td><strong>Dashboard / API</strong></td><td><span class="badge ok">Implementado</span> FastAPI + SQLite, login HTTP Basic, escape anti-XSS, timeline y galería</td><td>Caddy + TLS 1.3, PostgreSQL, RBAC + TOTP, filtros por fecha</td></tr>
+            <tr><td><strong>Capturas</strong></td><td><span class="badge ok">Implementado</span> Solo bajo demanda, motivo obligatorio, aviso visible, horario 08:00–18:00</td><td>Además: hash SHA-256 por captura y solicitud trazable</td></tr>
+            <tr><td><strong>Red</strong></td><td><span class="badge plan">Pendiente</span> Red de laboratorio, sin VPN</td><td>WireGuard en estrella, único puerto público UDP 51820, tres segmentos L3</td></tr>
+            <tr><td><strong>Integridad</strong></td><td><span class="badge plan">Pendiente</span></td><td>Bitácora encadenada con SHA-256, respaldo cifrado 3-2-1</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note" style="margin-top:14px"><strong>Importante:</strong> el borrador de laboratorio no debe exponerse a internet. La implementación completa, las pruebas de seguridad y el piloto con cinco estaciones corresponden a la Unidad III.</p>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Equipo del proyecto</h2>
+        <p>Docente: Ing. Renzo Taco Coayla · Tacna, 2026</p>
+      </div>
+      <div class="card">
+        <ul class="team">
+          <li><span class="n">01</span><span class="name">Cohaila Alvarado, Gabriela Estefania</span><span class="code">2022075746</span></li>
+          <li><span class="n">04</span><span class="name">Calderon Rodriguez, Juan Carlos</span><span class="code">2025001420</span></li>
+          <li><span class="n">02</span><span class="name">Lanchipa Salinas, Alessandro Giuseppe</span><span class="code">2023077278</span></li>
+          <li><span class="n">05</span><span class="name">Lopez Ojeda, Keyla Noelia</span><span class="code">2023078690</span></li>
+          <li><span class="n">03</span><span class="name">Alvarado Urbano, Saul Jose</span><span class="code">2023078332</span></li>
+          <li><span class="n">06</span><span class="name">Esteban Ramos, Ana Cecilia</span><span class="code">2023078688</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <script src="site/assets/site.js?v=2"></script>
+  <script>
+    SITE.chrome("inicio");
+    const colors = { "Informes": "var(--blue)", "Presentación": "var(--amber)", "Manuales": "var(--teal)", "Repositorio": "var(--muted)" };
+    const icons = {
+      "Informes": '<path d="M7 3h7l5 5v13H7z M14 3v5h5 M10 13h6 M10 17h6"/>',
+      "Presentación": '<path d="M3 4h18v12H3z M12 16v4 M8 20h8"/>',
+      "Manuales": '<path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z M9 8h6 M9 12h6"/>',
+      "Repositorio": '<path d="M6 3v12 M18 9a3 3 0 1 0 0-.01 M6 21a3 3 0 1 0 0-.01 M18 12c0 5-6 3-12 6"/>'
+    };
+    const svg = (g) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icons[g]}</svg>`;
+    const cards = SITE.DOCS.filter(d => d.id !== "readme").map(d => `
+      <a class="card" style="--c:${colors[d.group]}" href="site/ver.html?doc=${d.id}">
+        <span class="icon">${svg(d.group)}</span>
+        <span class="kind">${SITE.esc(d.group)}${d.type === "md" ? "" : " · PDF"}</span>
+        <h3>${SITE.esc(d.title)}</h3>
+        <p>${SITE.esc(d.desc)}</p>
+        <span class="go">Abrir →</span>
+      </a>`);
+    cards.push(`
+      <a class="card" style="--c:var(--navy-2)" href="site/codigo.html">
+        <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg></span>
+        <span class="kind">Código fuente</span>
+        <h3>Agente, API y despliegue</h3>
+        <p>agent.py, main.py, docker-compose, scripts de compilación y despliegue, y pruebas automatizadas.</p>
+        <span class="go">Ver código →</span>
+      </a>`);
+    cards.push(`
+      <a class="card" style="--c:var(--green)" href="site/evidencias.html">
+        <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg></span>
+        <span class="kind">Evidencias</span>
+        <h3>Pruebas y capturas del sistema</h3>
+        <p>Prueba de concepto, resultados de las pruebas de la API y capturas del dashboard en funcionamiento.</p>
+        <span class="go">Ver evidencias →</span>
+      </a>`);
+    document.getElementById("materialGrid").innerHTML = cards.join("");
+  </script>
+</body>
+</html>
