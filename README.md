@@ -55,14 +55,14 @@ A diferencia de las soluciones comerciales privativas (AnyDesk, TeamViewer), est
 
 ## Estado de la arquitectura: Unidad I frente a Unidad III
 
-| Aspecto | Borrador de Unidad I (código actual) | Diseño de Unidad II (previsto para Unidad III) |
+| Aspecto | Código actual del repositorio | Diseño de Unidad II (objetivo completo U3) |
 | --- | --- | --- |
-| Dashboard/API | FastAPI por HTTP en puerto 8000 con login HTTP Basic; sin TLS, no apto para exposición pública | Caddy + TLS 1.3 en TCP 443 dentro de WireGuard; API interna sin puerto público |
-| Red y acceso remoto | Sin aislamiento VPN suficiente en el borrador | WireGuard; único puerto público previsto UDP 51820; Cloud Firewall y nftables |
-| RustDesk | Servicios `hbbs`/`hbbr` del borrador | Servicios restringidos a la VPN; estaciones con acceso a ingesta HTTPS y puertos necesarios de señalización/relay |
-| Datos y auditoría | Borrador con controles incompletos | PostgreSQL, controles de acceso RBAC/TOTP, bitácora encadenada, política de retención |
-| Capturas | Solo bajo demanda, con motivo obligatorio, aviso visible y horario 08:00–18:00 (implementado en el agente) | Solo bajo demanda, con motivo y aviso visible dentro del horario autorizado |
-| Sesiones y correlación | Tabla `remote_sessions` (inicio, fin, duración); cada registro de telemetría y Sysmon queda vinculado a su sesión; estado **Sin señal** tras 60 s sin reportes | Correlación con los registros del servidor RustDesk (`hbbs`/`hbbr`) y ventanas temporales en PostgreSQL |
+| Dashboard/API | FastAPI + SQLite WAL; Argon2id, **RBAC (supervisor / admin / auditor)**, bloqueo tras 5 intentos fallidos, filtros por fecha y exportación CSV/JSON | Caddy + TLS 1.3 en TCP 443 dentro de WireGuard; PostgreSQL y TOTP |
+| Red y acceso remoto | Laboratorio HTTP (`docker-compose.yml`) + **perfil endurecido listo** (`docker-compose.secure.yml`, `Caddyfile`, `server/infra/wg0.conf.example`, `nftables.conf`, `ip_forward=0`) | Despliegue piloto completo con 5 estaciones sobre WireGuard (UDP 51820) |
+| RustDesk | Servicios `hbbs`/`hbbr` (laboratorio o enlazados solo a `10.50.10.1` en modo seguro); detector incremental usuario+servicio en el agente | Correlación adicional con logs directos de `hbbs`/`hbbr` |
+| Datos y auditoría | **Bitácora encadenada SHA-256** (`audit_log`) verificable desde el dashboard + **hash SHA-256 por captura** (detecta alteración en disco) | Migración a PostgreSQL 16 y respaldo automatizado 3-2-1 cifrado con AES-256 |
+| Capturas | Solo bajo demanda, con motivo obligatorio, aviso visible, horario 08:00–18:00 y bloqueo RBAC al rol `admin` | Además: retención diferenciada automatizada |
+| Sesiones y correlación | Tabla `remote_sessions` (inicio, fin, duración); Sysmon EID 1/11 sin duplicados por `RecordId`; búfer offline FIFO WAL; estado **Sin señal** tras 60 s | Correlación con ventanas temporales en PostgreSQL |
 | Alertas | Bot de Telegram opcional: inicio/fin de sesión, sin señal, inactividad en sesión y capturas pedidas; comandos `/estado` y `/sesiones`; solo metadatos | Alertas dentro de la red del proyecto |
 
 **Importante:** el código y los comandos siguientes corresponden al borrador de Unidad I y **no implementan ni demuestran** todos los controles de la arquitectura de Unidad II. No exponer `8000/TCP` ni los puertos de RustDesk directamente a internet. La implementación integral, las pruebas de seguridad, el despliegue con cinco estaciones y el cumplimiento de los criterios de aceptación quedan **pendientes para la Unidad III**.

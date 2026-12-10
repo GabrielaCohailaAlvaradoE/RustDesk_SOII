@@ -32,15 +32,23 @@ sudo ufw --force enable
 echo "=== 4. Creando carpetas de almacenamiento ==="
 mkdir -p data db_data screenshots
 
-echo "=== 5. Generando credenciales del Dashboard (server/.env) ==="
+echo "=== 5. Generando credenciales del Dashboard y Token API (server/.env) ==="
 if [ ! -f .env ]; then
     DASH_PASS=$(head -c 18 /dev/urandom | base64 | tr -d '/+=')
+    ADMIN_PASS=$(head -c 18 /dev/urandom | base64 | tr -d '/+=')
+    AUDITOR_PASS=$(head -c 18 /dev/urandom | base64 | tr -d '/+=')
+    GEN_API_TOKEN=$(head -c 24 /dev/urandom | base64 | tr -d '/+=')
     {
         echo "DASHBOARD_USER=supervisor"
         echo "DASHBOARD_PASSWORD=${DASH_PASS}"
+        echo "ADMIN_USER=admin"
+        echo "ADMIN_PASSWORD=${ADMIN_PASS}"
+        echo "AUDITOR_USER=auditor"
+        echo "AUDITOR_PASSWORD=${AUDITOR_PASS}"
+        echo "API_TOKEN=${GEN_API_TOKEN}"
     } > .env
     chmod 600 .env
-    echo "Archivo .env creado con una contraseña aleatoria."
+    echo "Archivo .env creado con contraseñas RBAC y API_TOKEN aleatorios."
 else
     echo "Se reutiliza el archivo .env existente."
 fi

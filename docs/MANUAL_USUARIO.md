@@ -7,10 +7,12 @@ Este manual explica cómo usar el sistema una vez desplegado (ver el *Manual de 
 
 | Perfil | Qué usa | Para qué |
 | --- | --- | --- |
-| **Supervisor** | Dashboard web (`http://<IP_DEBIAN>:8000`) | Ver el estado de cada estación, revisar la línea de tiempo y pedir capturas justificadas |
+| **Supervisor** | Dashboard web | Ver estaciones, sesiones, bitácora SHA-256 y pedir/ver capturas justificadas |
+| **Administrador (TI)** | Dashboard web | Supervisión operativa, prueba de Telegram y verificación de bitácora (**sin acceso a capturas**) |
+| **Auditor** | Dashboard web | Solo lectura forense: sesiones, verificación de cadena SHA-256, galería y exportación CSV/JSON |
 | **Trabajador / estudiante** | Su estación Windows con RustDesk y el agente | Trabajar con normalidad; recibe un aviso cuando se toma una captura de su pantalla |
 
-> Este manual describe el **borrador de laboratorio** que está en el repositorio. Funciones como roles (RBAC), doble factor (TOTP), bitácora encadenada y filtros por fecha forman parte del diseño de la Unidad II y aún no están disponibles.
+> Las contraseñas se verifican con **Argon2id** y tras 5 intentos fallidos la cuenta se bloquea temporalmente (HTTP 429). Funciones previstas aún pendientes de migración: PostgreSQL y doble factor TOTP.
 
 ---
 
@@ -102,6 +104,13 @@ Si el administrador configuró el bot (ver *Manual de Despliegue*, sección 3.5)
 Comandos disponibles en el chat: `/estado` (estado actual de cada estación), `/sesiones` (últimas 10 sesiones) y `/ayuda`.
 
 Por privacidad, Telegram solo recibe estos metadatos: nunca capturas ni títulos de ventana. Las capturas se piden únicamente desde el dashboard.
+
+### 2.8. Integridad forense (Bitácora encadenada SHA-256) y exportación
+
+Pulsa **Integridad SHA-256** en la cabecera del dashboard para abrir el panel de auditoría:
+- **Verificar cadena:** recorre criptográficamente todos los registros de `audit_log` (inicios/cierres de sesión, pérdidas de señal, solicitudes y subidas de capturas, bloqueos por fuerza bruta) y muestra **CADENA ÍNTEGRA** en verde o alerta en rojo con el ID exacto si alguna fila fue alterada en la base de datos.
+- **Integridad de capturas:** cada imagen en **Galería** muestra su huella SHA-256 y comprueba contra el archivo en disco si está íntegra o fue modificada.
+- **Exportar CSV / Sesiones CSV:** descarga la bitácora encadenada o las sesiones remotas en CSV (también disponible en JSON vía `/api/v1/dashboard/export/{sessions|audit}?format=json`).
 
 Para cerrar una ventana emergente, pulsa **× Cerrar**.
 

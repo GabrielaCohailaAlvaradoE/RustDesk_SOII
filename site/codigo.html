@@ -34,17 +34,22 @@
   <script>
     SITE.chrome("codigo");
     const FILES = [
-      { path: "client/agent.py", lang: "python", group: "client", desc: "Agente de telemetría: inactividad, ventana activa, RustDesk, Sysmon, búfer offline y capturas con motivo, aviso y horario." },
+      { path: "client/agent.py", lang: "python", group: "client", desc: "Agente de telemetría: GetTickCount64, Sysmon EID 1/11 sin duplicados, detector incremental de RustDesk, búfer offline WAL FIFO (72 h) y capturas con aviso/horario." },
       { path: "client/config.ini", lang: "ini", group: "client", desc: "Configuración del agente: servidor, identidad de la estación, telemetría y privacidad." },
       { path: "client/build_exe.bat", lang: "dos", group: "client", desc: "Compila el agente a un ejecutable portable con PyInstaller." },
       { path: "client/requirements.txt", lang: "plaintext", group: "client", desc: "Dependencias del agente." },
-      { path: "server/main.py", lang: "python", group: "server", desc: "API FastAPI de ingesta y dashboard web: login, escape anti-XSS, capturas con motivo, sesiones remotas con correlación, estado «Sin señal» y alertas de Telegram." },
-      { path: "server/docker-compose.yml", lang: "yaml", group: "server", desc: "Orquestación de hbbs, hbbr y la API." },
+      { path: "server/main.py", lang: "python", group: "server", desc: "API FastAPI + Dashboard: Argon2id, RBAC (supervisor/admin/auditor), bloqueo fuerza bruta, bitácora encadenada SHA-256, sesiones correlacionadas, «Sin señal», exportación CSV/JSON y Telegram." },
+      { path: "server/docker-compose.yml", lang: "yaml", group: "server", desc: "Orquestación de laboratorio: hbbs, hbbr y la API." },
+      { path: "server/docker-compose.secure.yml", lang: "yaml", group: "server", desc: "Orquestación endurecida en red del host: API en 127.0.0.1, Caddy TLS 1.3 solo en la IP WireGuard, compatible con ip_forward = 0." },
+      { path: "server/Caddyfile", lang: "plaintext", group: "server", desc: "Proxy inverso Caddy con TLS 1.3 y cabeceras de seguridad." },
+      { path: "server/infra/wg0.conf.example", lang: "ini", group: "server", desc: "Plantilla WireGuard en estrella (UDP 51820) con 3 segmentos L3 y PersistentKeepalive." },
+      { path: "server/infra/nftables.conf", lang: "plaintext", group: "server", desc: "Firewall perimetral nftables (DROP por defecto, sin reenvío entre estaciones)." },
+      { path: "server/infra/setup_vpn_hardening.sh", lang: "bash", group: "server", desc: "Script de endurecimiento Debian 12: WireGuard, nftables y net.ipv4.ip_forward = 0." },
       { path: "server/Dockerfile", lang: "dockerfile", group: "server", desc: "Imagen Docker de la API." },
-      { path: "server/deploy_debian.sh", lang: "bash", group: "server", desc: "Despliegue automatizado en Debian 12: Docker, UFW, credenciales y contenedores." },
-      { path: "server/.env.example", lang: "ini", group: "server", desc: "Plantilla de credenciales del dashboard y token de los agentes." },
-      { path: "server/requirements.txt", lang: "plaintext", group: "server", desc: "Dependencias de la API." },
-      { path: "server/tests/test_api.py", lang: "python", group: "tests", desc: "40 pruebas automatizadas: seguridad, capturas, sesiones remotas, «Sin señal» y Telegram." }
+      { path: "server/deploy_debian.sh", lang: "bash", group: "server", desc: "Despliegue automatizado en Debian 12: Docker, UFW, credenciales RBAC, API_TOKEN y contenedores." },
+      { path: "server/.env.example", lang: "ini", group: "server", desc: "Plantilla de credenciales RBAC, bloqueo, alertas y Telegram." },
+      { path: "server/requirements.txt", lang: "plaintext", group: "server", desc: "Dependencias de la API (incluye argon2-cffi)." },
+      { path: "server/tests/test_api.py", lang: "python", group: "tests", desc: "57 pruebas automatizadas: RBAC, Argon2id, bloqueo fuerza bruta, bitácora SHA-256, capturas, sesiones, «Sin señal», Telegram y agente." }
     ];
     const GROUPS = {
       client: ["Estación Windows", "client/", "var(--blue)", "Agente que corre en la sesión del usuario y envía telemetría cada 5 s."],

@@ -121,12 +121,12 @@
         <table>
           <thead><tr><th>Aspecto</th><th>Implementado (borrador de laboratorio)</th><th>Diseño Unidad II (previsto para Unidad III)</th></tr></thead>
           <tbody>
-            <tr><td><strong>RustDesk</strong></td><td><span class="badge ok">Implementado</span> <code>hbbs</code> / <code>hbbr</code> en Docker con llave Ed25519</td><td>Servicios restringidos a la VPN</td></tr>
-            <tr><td><strong>Agente Windows</strong></td><td><span class="badge ok">Implementado</span> Inactividad (<code>GetLastInputInfo</code>), ventana activa, CPU/RAM, estado de RustDesk, Sysmon EID 1/11, búfer offline SQLite</td><td>Servicio + asistente de sesión, Sysmon EID 1/11/4/16, búfer de 72 h</td></tr>
-            <tr><td><strong>Dashboard / API</strong></td><td><span class="badge ok">Implementado</span> FastAPI + SQLite, login HTTP Basic, escape anti-XSS, timeline y galería</td><td>Caddy + TLS 1.3, PostgreSQL, RBAC + TOTP, filtros por fecha</td></tr>
-            <tr><td><strong>Capturas</strong></td><td><span class="badge ok">Implementado</span> Solo bajo demanda, motivo obligatorio, aviso visible, horario 08:00–18:00</td><td>Además: hash SHA-256 por captura y solicitud trazable</td></tr>
-            <tr><td><strong>Red</strong></td><td><span class="badge plan">Pendiente</span> Red de laboratorio, sin VPN</td><td>WireGuard en estrella, único puerto público UDP 51820, tres segmentos L3</td></tr>
-            <tr><td><strong>Integridad</strong></td><td><span class="badge plan">Pendiente</span></td><td>Bitácora encadenada con SHA-256, respaldo cifrado 3-2-1</td></tr>
+            <tr><td><strong>RustDesk</strong></td><td><span class="badge ok">Implementado</span> <code>hbbs</code> / <code>hbbr</code> en Docker con llave Ed25519 + perfil VPN en <code>docker-compose.secure.yml</code></td><td>Servicios restringidos a la VPN</td></tr>
+            <tr><td><strong>Agente Windows</strong></td><td><span class="badge ok">Implementado</span> Inactividad (<code>GetLastInputInfo</code> + <code>GetTickCount64</code>), ventana activa, CPU/RAM, detector incremental de RustDesk, Sysmon EID 1/11 sin duplicados, búfer offline WAL (72 h, orden FIFO)</td><td>Servicio + asistente de sesión, Sysmon EID 1/11/4/16, búfer de 72 h</td></tr>
+            <tr><td><strong>Dashboard / API</strong></td><td><span class="badge ok">Implementado</span> FastAPI + SQLite WAL, RBAC (supervisor/admin/auditor), Argon2id + bloqueo tras 5 intentos, sesiones correlacionadas, «Sin señal», Telegram, filtros por fecha y exportación CSV/JSON</td><td>Caddy + TLS 1.3 (incluido en <code>Caddyfile</code>), PostgreSQL y TOTP</td></tr>
+            <tr><td><strong>Capturas</strong></td><td><span class="badge ok">Implementado</span> Solo bajo demanda, motivo obligatorio, aviso visible, horario 08:00–18:00 y verificación SHA-256 en disco</td><td>Además: retención diferenciada automatizada</td></tr>
+            <tr><td><strong>Integridad</strong></td><td><span class="badge ok">Implementado</span> Bitácora encadenada SHA-256 (<code>audit_log</code>) verificable desde el dashboard y hash por captura</td><td>Respaldo cifrado 3-2-1 automatizado</td></tr>
+            <tr><td><strong>Red</strong></td><td><span class="badge ok">Plantillas listas</span> <code>Caddyfile</code> TLS 1.3 + WireGuard (<code>wg0.conf.example</code>) + <code>nftables.conf</code> (<code>ip_forward=0</code>) en <code>server/infra/</code></td><td>Despliegue piloto en VPS con 5 estaciones</td></tr>
           </tbody>
         </table>
       </div>

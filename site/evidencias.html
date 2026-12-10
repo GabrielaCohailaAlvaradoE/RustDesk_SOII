@@ -50,9 +50,9 @@
     <section class="block">
       <div class="wrap">
         <div class="section-head">
-          <h2>2. Pruebas automatizadas de la API</h2>
-          <p>Script <a href="codigo.html#server/tests/test_api.py"><code>server/tests/test_api.py</code></a>: levanta la API con una base de datos temporal y verifica la seguridad, el flujo de capturas, las sesiones remotas, el estado «Sin señal» y las alertas de Telegram (con el envío simulado).
-            Última ejecución: 09/12/2026 — <strong>40 de 40 pruebas superadas</strong>.</p>
+          <h2>2. Pruebas automatizadas de la API y del agente</h2>
+          <p>Script <a href="codigo.html#server/tests/test_api.py"><code>server/tests/test_api.py</code></a>: levanta la API con una base de datos temporal y verifica RBAC (3 roles), Argon2id, bloqueo tras 5 intentos fallidos, integridad de bitácora encadenada SHA-256 y capturas, sesiones remotas, estado «Sin señal», exportación CSV/JSON, Telegram y el agente Windows.
+            Última ejecución: 10/12/2026 — <strong>57 de 57 pruebas superadas</strong>.</p>
         </div>
         <div class="table-wrap">
           <table>
@@ -164,7 +164,24 @@
       ["Comando /estado", "Lista las estaciones con su estado"],
       ["Comando /sesiones", "Lista las sesiones, incluidas las cerradas por pérdida de señal"],
       ["Comando /ayuda y comando desconocido", "Ayuda y mensaje de comando no reconocido"],
-      ["Mensaje que no es comando", "Se ignora"]
+      ["Mensaje que no es comando", "Se ignora"],
+      ["Almacenamiento de contraseñas", "Hash Argon2id ($argon2id$), nunca en texto plano"],
+      ["Modo de concurrencia de SQLite", "Journal WAL habilitado"],
+      ["Endpoint /me por rol", "Devuelve supervisor, admin y auditor correctamente"],
+      ["RBAC: admin intenta pedir captura", "Rechazado (403 Forbidden)"],
+      ["RBAC: admin intenta ver galería o descargar captura", "Rechazado (403 Forbidden — principio de menor privilegio)"],
+      ["RBAC: auditor intenta pedir captura o probar Telegram", "Rechazado (403 Forbidden — solo lectura)"],
+      ["Fuerza bruta: 5 intentos fallidos seguidos", "4 rechazos (401) y bloqueo en el 5.º intento (429)"],
+      ["Login con clave válida estando bloqueado", "Rechazado (429 Too Many Requests)"],
+      ["Hash SHA-256 de captura JPEG al subir", "64 dígitos hex almacenados y file_intact = true"],
+      ["Alterar 1 byte de una captura en disco", "Detectado al consultar galería (file_intact = false)"],
+      ["Exportación forense CSV y JSON", "Descarga sesiones y bitácora para auditor"],
+      ["Filtro por fechas (since/until)", "Filtra sesiones y timeline correctamente"],
+      ["Verificación de bitácora encadenada SHA-256", "Cadena íntegra antes de manipulación"],
+      ["Alterar 1 fila directamente en audit_log", "Ruptura detectada señalando el ID exacto alterado"],
+      ["LocalBuffer del agente Windows", "Orden FIFO estricto y modo WAL"],
+      ["RustDeskSessionDetector ante ruido en logs", "Conserva sesión abierta y detecta cierre real"],
+      ["Bitácora: mover texto de un campo a otro", "El hash cambia (serialización sin ambigüedad)"]
     ];
     document.getElementById("testRows").innerHTML = tests.map((t, i) =>
       `<tr><td>${i + 1}</td><td>${SITE.esc(t[0])}</td><td>${SITE.esc(t[1])}</td><td><span class="badge ok">Superada</span></td></tr>`).join("");

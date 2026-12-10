@@ -7,7 +7,7 @@ Uso (desde la carpeta server/):
 
 Usa una base de datos y una carpeta de capturas temporales: no toca los datos reales.
 """
-import os, sys, tempfile, sqlite3
+import os, sys, json, tempfile, sqlite3
 tmp = tempfile.mkdtemp()
 # Simular una BD antigua (sin columnas nuevas) para probar la migración
 os.makedirs(os.path.join(tmp, "data"))
@@ -15,8 +15,11 @@ c = sqlite3.connect(os.path.join(tmp, "data", "telemetry_audit.db"))
 c.execute("CREATE TABLE screenshots (id INTEGER PRIMARY KEY AUTOINCREMENT, client_id TEXT NOT NULL, filename TEXT NOT NULL, timestamp_utc TEXT, trigger_mode TEXT, window_title TEXT)")
 c.execute("CREATE TABLE pending_commands (client_id TEXT PRIMARY KEY, request_screenshot INTEGER DEFAULT 0)")
 c.commit(); c.close()
-os.environ.update(DATA_DIR=os.path.join(tmp, "data"), SCREENSHOTS_DIR=os.path.join(tmp, "shots"),
+os.environ.update(DISABLE_DOTENV="1", DATA_DIR=os.path.join(tmp, "data"), SCREENSHOTS_DIR=os.path.join(tmp, "shots"),
                   DASHBOARD_USER="sup", DASHBOARD_PASSWORD="clave-segura",
+                  ADMIN_USER="adm", ADMIN_PASSWORD="clave-admin",
+                  AUDITOR_USER="aud", AUDITOR_PASSWORD="clave-auditor",
+                  MAX_LOGIN_ATTEMPTS="5", LOCKOUT_SECONDS="60",
                   OFFLINE_AFTER_SECONDS="60", IDLE_ALERT_SECONDS="600")
 for k in ("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"):
     os.environ.pop(k, None)   # las pruebas nunca contactan a Telegram
@@ -147,4 +150,106 @@ check("comando /sesiones lista las sesiones", "PC_TEST" in main.handle_command("
 check("comando /ayuda y comandos desconocidos", "/estado" in main.handle_command("/ayuda") and "no reconocido" in main.handle_command("/borrar"))
 check("mensajes que no son comandos se ignoran", main.handle_command("hola") is None)
 
+# ----------------------------------------------------------------------
+# Seguridad avanzada: Argon2id, RBAC, bloqueo fuerza bruta, SHA-256, Export
+# ----------------------------------------------------------------------
+print("\n-- Seguridad RBAC, Argon2id, Bitácora SHA-256 y Exportación --")
+ADM = ("adm", "clave-admin")
+AUD = ("aud", "clave-auditor")
+
+check("contraseñas almacenadas con Argon2id (sin texto plano)",
+      all(u["hash"].startswith("$argon2id$") and "clave-" not in u["hash"] for u in main.USERS_DB.values()))
+check("SQLite operando en modo WAL",
+      sqlite3.connect(main.DB_PATH).execute("PRAGMA journal_mode").fetchone()[0].lower() == "wal")
+check("endpoint /me devuelve rol correcto para cada perfil",
+      cl.get("/api/v1/dashboard/me", auth=AUTH).json()["role"] == "supervisor"
+      and cl.get("/api/v1/dashboard/me", auth=ADM).json()["role"] == "admin"
+      and cl.get("/api/v1/dashboard/me", auth=AUD).json()["role"] == "auditor")
+check("RBAC: admin puede ver summary y sesiones, pero NO pedir capturas (403)",
+      cl.get("/api/v1/dashboard/summary", auth=ADM).status_code == 200
+      and cl.post("/api/v1/dashboard/request-screenshot/PC_TEST", json={"reason": "Intento desde rol admin"}, auth=ADM).status_code == 403)
+check("RBAC: admin tiene prohibido ver galería y descargar capturas (403)",
+      cl.get("/api/v1/dashboard/screenshots/CLIENT_05_LOPEZ", auth=ADM).status_code == 403
+      and cl.get(f"/api/v1/screenshot/download/{fn[0]}", auth=ADM).status_code == 403)
+check("RBAC: auditor es solo lectura (ve capturas y bitácora, pero NO pide capturas ni prueba Telegram -> 403)",
+      cl.get("/api/v1/dashboard/screenshots/CLIENT_05_LOPEZ", auth=AUD).status_code == 200
+      and cl.post("/api/v1/dashboard/request-screenshot/PC_TEST", json={"reason": "Intento desde rol auditor"}, auth=AUD).status_code == 403
+      and cl.post("/api/v1/dashboard/telegram/test", auth=AUD).status_code == 403)
+
+# Bloqueo por fuerza bruta tras 5 intentos fallidos
+codes_bf = [cl.get("/api/v1/dashboard/summary", auth=("adm", f"mal-{i}")).status_code for i in range(5)]
+check("fuerza bruta: 4 rechazos (401) y bloqueo en el 5.º intento (429)",
+      codes_bf == [401, 401, 401, 401, 429])
+check("cuenta bloqueada rechaza incluso con contraseña válida hasta vencer bloqueo (429)",
+      cl.get("/api/v1/dashboard/summary", auth=ADM).status_code == 429)
+
+# Integridad SHA-256 de capturas en disco
+g_hash = cl.get("/api/v1/dashboard/screenshots/CLIENT_05_LOPEZ", auth=AUTH).json()["screenshots"]
+check("captura almacena SHA-256 (64 hex) y valida integridad en disco",
+      len(g_hash[0]["sha256"] or "") == 64 and g_hash[0]["file_intact"] is True)
+with open(os.path.join(main.SCREENSHOTS_DIR, g_hash[0]["filename"]), "ab") as f_tamper:
+    f_tamper.write(b"X")
+g_tampered = cl.get("/api/v1/dashboard/screenshots/CLIENT_05_LOPEZ", auth=AUTH).json()["screenshots"]
+check("alterar 1 byte de una captura en disco se detecta como file_intact=False",
+      g_tampered[0]["file_intact"] is False)
+
+# Filtros por fecha y exportación forense CSV/JSON
+check("exportación CSV y JSON de sesiones y bitácora funciona para auditor",
+      cl.get("/api/v1/dashboard/export/sessions?format=csv", auth=AUD).status_code == 200
+      and "client_id" in cl.get("/api/v1/dashboard/export/sessions?format=csv", auth=AUD).text
+      and cl.get("/api/v1/dashboard/export/audit?format=json", auth=AUD).json()["count"] > 0)
+check("filtro por fecha (since/until) en sesiones y timeline",
+      len(cl.get("/api/v1/dashboard/sessions/PC_TEST?since=2099-01-01T00:00:00Z", auth=AUTH).json()["sessions"]) == 0
+      and len(cl.get("/api/v1/dashboard/timeline/PC_TEST?until=2000-01-01T00:00:00Z", auth=AUTH).json()["timeline"]) == 0)
+
+# Bitácora encadenada SHA-256: íntegra antes de alterar y alerta al modificar 1 fila
+v_ok = cl.get("/api/v1/dashboard/audit/verify", auth=AUD).json()
+check("bitácora encadenada SHA-256 válida antes de manipulación",
+      v_ok["valid"] is True and v_ok["total_entries"] >= 5)
+con = sqlite3.connect(main.DB_PATH)
+first_id = con.execute("SELECT id FROM audit_log ORDER BY id ASC LIMIT 1").fetchone()[0]
+con.execute("UPDATE audit_log SET detail = 'alterado-por-atacante' WHERE id = ?", (first_id,))
+con.commit(); con.close()
+v_bad = cl.get("/api/v1/dashboard/audit/verify", auth=AUD).json()
+check("alterar 1 fila de audit_log rompe la cadena SHA-256 y señala el id exacto",
+      v_bad["valid"] is False and v_bad["broken_at_id"] == first_id)
+
+# ----------------------------------------------------------------------
+# Agente Windows: orden cronológico del búfer offline y detección RustDesk
+# ----------------------------------------------------------------------
+print("\n-- Agente Windows (búfer offline y detector RustDesk) --")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "client"))
+import agent as agent_mod
+
+buf_db = os.path.join(tmp, "offline_test.db")
+lb = agent_mod.LocalBuffer(db_path=buf_db)
+lb.push({"seq": 1}); lb.push({"seq": 2})
+batch = lb.pop_batch(limit=10)
+check("LocalBuffer del agente conserva orden FIFO y usa WAL",
+      [json.loads(x[1])["seq"] for x in batch] == [1, 2]
+      and sqlite3.connect(buf_db).execute("PRAGMA journal_mode").fetchone()[0].lower() == "wal")
+
+rd_dir = os.path.join(tmp, "rd_logs")
+os.makedirs(rd_dir, exist_ok=True)
+rd_log = os.path.join(rd_dir, "rustdesk.log")
+det = agent_mod.RustDeskSessionDetector()
+det._find_recent_log_files = lambda: [rd_log]
+with open(rd_log, "w", encoding="utf-8") as f:
+    f.write("2026-12-10 09:00:01 INFO connection established peer 123456789\n")
+st1 = det.check()
+with open(rd_log, "a", encoding="utf-8") as f:
+    f.write("\n".join([f"2026-12-10 09:00:{i:02d} DEBUG heartbeat ok" for i in range(2, 25)]) + "\n")
+st2 = det.check()
+with open(rd_log, "a", encoding="utf-8") as f:
+    f.write("2026-12-10 09:01:00 INFO connection closed\n")
+st3 = det.check()
+check("RustDeskSessionDetector mantiene sesión ante líneas de ruido y detecta cierre real",
+      st1["is_remote_active"] is True and st1["remote_id"] == "123456789"
+      and st2["is_remote_active"] is True and st3["is_remote_active"] is False)
+
+check("bitácora: mover texto entre campos cambia el hash",
+      main.compute_audit_hash("0", "t", "a|b", "c", "x", "y") != main.compute_audit_hash("0", "t", "a", "b|c", "x", "y"))
+
 print(f"\n{sum(c for _, c in r)}/{len(r)} pruebas OK")
+if not all(c for _, c in r):
+    sys.exit(1)

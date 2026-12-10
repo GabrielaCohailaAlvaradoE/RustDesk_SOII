@@ -25,3 +25,8 @@ build/
 # Secretos de despliegue
 .env
 !.env.example
+
+# Datos de Caddy (incluyen la llave privada de la CA interna) y certificados copiados
+server/caddy_data/
+server/caddy_config/
+client/root.crt

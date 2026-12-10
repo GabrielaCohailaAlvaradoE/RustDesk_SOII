@@ -98,14 +98,49 @@ sudo docker compose up -d   # aplica los cambios
 
 | Variable | Uso | Valor por defecto |
 | --- | --- | --- |
-| `DASHBOARD_USER` | Usuario del dashboard | `supervisor` |
-| `DASHBOARD_PASSWORD` | Contraseña del dashboard | Aleatoria (si falta, se genera una temporal en cada arranque y aparece en `docker compose logs api-dashboard`) |
-| `API_TOKEN` | Token *Bearer* que deben enviar los agentes | `SECRET_TOKEN_UPT_2026` (cámbialo y usa el mismo valor en `config.ini`) |
+| `DASHBOARD_USER` / `DASHBOARD_PASSWORD` | Credenciales del rol **supervisor** (verificadas con Argon2id) | `supervisor` / aleatoria si falta |
+| `ADMIN_USER` / `ADMIN_PASSWORD` | Credenciales del rol **admin** (opcional; sin acceso a capturas) | `admin` / vacío (desactivado) |
+| `AUDITOR_USER` / `AUDITOR_PASSWORD` | Credenciales del rol **auditor** (opcional; solo lectura forense) | `auditor` / vacío (desactivado) |
+| `MAX_LOGIN_ATTEMPTS` / `LOCKOUT_SECONDS` | Protección contra fuerza bruta (bloqueo HTTP 429) | `5` intentos / `300` s |
+| `API_TOKEN` | Token *Bearer* que deben enviar los agentes (`deploy_debian.sh` genera uno aleatorio) | `SECRET_TOKEN_UPT_2026` (cámbialo y usa el mismo valor en `config.ini`) |
 | `OFFLINE_AFTER_SECONDS` | Segundos sin reportes para marcar una estación como **Sin señal** | `60` |
 | `IDLE_ALERT_SECONDS` | Segundos sin teclado ni mouse, durante una sesión remota, que generan una alerta | `600` (10 min) |
 | `DISPLAY_UTC_OFFSET` | Zona horaria de los mensajes de Telegram | `-5` (Perú) |
 | `TELEGRAM_BOT_TOKEN` | Token del bot de Telegram (opcional, ver 3.5) | vacío = Telegram desactivado |
 | `TELEGRAM_CHAT_ID` | Chat que recibe las alertas y desde el que se aceptan comandos | vacío = Telegram desactivado |
+
+### 3.3b. Modo endurecido con WireGuard + Caddy TLS 1.3 + nftables (producción / VPS)
+
+Para desplegar sobre un VPS real siguiendo la arquitectura de la Unidad II (sin exponer `8000/TCP` ni RustDesk a internet). **Respeta el orden**: el paso 3 deja UDP 51820 como único puerto público, así que si se ejecuta antes de tener la VPN funcionando se pierde el acceso SSH al servidor.
+
+1. **WireGuard primero.** Instala WireGuard (`sudo apt-get install -y wireguard`), completa `/etc/wireguard/wg0.conf` a partir de `server/infra/wg0.conf.example` y levántalo:
+   ```bash
+   sudo chmod 600 /etc/wireguard/wg0.conf
+   sudo systemctl enable --now wg-quick@wg0
+   ```
+2. **Comprueba el acceso por la VPN.** Desde el equipo de administración (segmento `10.50.99.0/24`), conectado a WireGuard, entra con `ssh usuario@10.50.10.1`.
+3. **Endurece la red.** El script instala `nftables`, reemplaza UFW, fija `net.ipv4.ip_forward = 0` (y `"ip-forward": false` en Docker) y deja `UDP 51820` como único puerto público. Se niega a continuar si `wg0` no existe y pide confirmar el paso 2:
+   ```bash
+   chmod +x infra/setup_vpn_hardening.sh
+   ./infra/setup_vpn_hardening.sh
+   ```
+4. **Levanta el stack endurecido.** Todos los servicios usan la red del host: la API escucha solo en `127.0.0.1:8000`, Caddy publica HTTPS/TLS 1.3 en `10.50.10.1:443` y nftables solo deja llegar a RustDesk por `wg0`. Requiere `API_TOKEN` y `DASHBOARD_PASSWORD` en `server/.env`:
+   ```bash
+   sudo docker compose -f docker-compose.secure.yml up -d --build
+   ```
+5. **Configura los agentes para HTTPS.** Caddy usa su propia CA interna. Copia el certificado raíz a cada estación, junto a `config.ini`:
+   ```bash
+   sudo cat caddy_data/caddy/pki/authorities/local/root.crt
+   ```
+   En `config.ini` de cada estación:
+   ```ini
+   [SERVER]
+   host = 10.50.10.1
+   port = 443
+   protocol = https
+   ca_cert = root.crt
+   ```
+   El dashboard se abre en `https://10.50.10.1`. El navegador mostrará una advertencia mientras ese `root.crt` no se importe como CA de confianza en el equipo del supervisor.
 
 ### 3.4. Verificar el servidor
 

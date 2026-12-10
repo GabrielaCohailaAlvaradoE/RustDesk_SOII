@@ -1,0 +1,30 @@
+# Proxy inverso Caddy con TLS 1.3 (Zona Z3 — diseño Unidad II)
+# Usado por docker-compose.secure.yml (red del host). Escucha solo en la IP privada
+# WireGuard (WG_SERVER_IP, por defecto 10.50.10.1) y reenvía a la API en 127.0.0.1:8000.
+#
+# "tls internal" emite un certificado para la IP con la CA local de Caddy. Los agentes
+# deben confiar en esa CA: copie caddy_data/caddy/pki/authorities/local/root.crt a cada
+# estación y apúntelo en config.ini (ca_cert). Con un dominio público, reemplace la
+# dirección por el dominio y quite "tls internal": Caddy obtendrá el certificado por ACME.
+
+{
+	auto_https disable_redirects
+}
+
+{$WG_SERVER_IP:10.50.10.1}:443 {
+	bind {$WG_SERVER_IP:10.50.10.1}
+
+	tls internal {
+		protocols tls1.3
+	}
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	reverse_proxy 127.0.0.1:8000
+}
