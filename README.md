@@ -44,12 +44,36 @@ A diferencia de las soluciones comerciales privativas (AnyDesk, TeamViewer), est
 │   ├── deploy_debian.sh        # Script automatizado de despliegue en Debian 12
 │   └── requirements.txt        # Dependencias del servidor
 │
-├── docs/                       # Manual de despliegue y manual de usuario
+├── docs/                       # Documentación (índice en docs/README.md)
+│   ├── arquitectura/           # Arquitectura lógica, flujo y modelo de datos
+│   ├── diagramas/              # Red, firewall y despliegue
+│   ├── seguridad/              # Riesgos, controles y permisos
+│   ├── requerimientos/         # RF y RNF con su estado
+│   ├── plan_pruebas/           # Casos CP-01 a CP-18, TCE y TAM
+│   ├── investigacion/          # Matriz de revisión (Excel) y fuentes APA
+│   ├── evidencias/             # Resultados de las pruebas automatizadas
+│   ├── MANUAL_TECNICO.md       # Manual técnico
+│   ├── MANUAL_DESPLIEGUE.md    # Manual de despliegue
+│   └── MANUAL_USUARIO.md       # Manual de usuario
 ├── site/ + index.html          # Sitio web del proyecto (GitHub Pages)
 ├── INFORME_CIENTIFICO_01_RUSTDESK.md  # Informe formal completo con normas APA 7
 ├── SECCION_3_METODOLOGIA.md           # Metodología y matriz de los 40 artículos
+├── Informe_U2_Diseno_RustDesk.pdf     # Informe de diseño (Unidad II)
+├── Presentacion_RustDesk_U2.pdf       # Presentación de la Unidad II
 └── .gitignore                  # Exclusión de temporales, bases de datos y logs
 ```
+
+---
+
+## Documentación
+
+Índice completo: [docs/README.md](docs/README.md).
+
+| Entregable | Documento |
+| --- | --- |
+| Investigación | [Informe U1](INFORME_CIENTIFICO_01_RUSTDESK.md) · [Metodología](SECCION_3_METODOLOGIA.md) · [Matriz de revisión](docs/investigacion/matriz_revision.xlsx) · [Fuentes APA](docs/investigacion/FUENTES.md) |
+| Diseño | [Informe U2](Informe_U2_Diseno_RustDesk.pdf) · [Arquitectura](docs/arquitectura/ARQUITECTURA.md) · [Red y despliegue](docs/diagramas/RED_Y_DESPLIEGUE.md) · [Seguridad](docs/seguridad/DISENO_SEGURIDAD.md) · [Requerimientos](docs/requerimientos/REQUERIMIENTOS.md) · [Plan de pruebas](docs/plan_pruebas/PLAN_PRUEBAS.md) |
+| Implementación | [Manual técnico](docs/MANUAL_TECNICO.md) · [Manual de despliegue](docs/MANUAL_DESPLIEGUE.md) · [Manual de usuario](docs/MANUAL_USUARIO.md) · [Evidencias de pruebas](docs/evidencias/salida_pruebas_automatizadas.txt) |
 
 ---
 
