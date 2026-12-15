@@ -169,13 +169,18 @@ _RD_PEER_ID_RE = re.compile(r"\b(\d{9,10})\b")
 
 class RustDeskSessionDetector:
     """
-    Inspecciona de forma incremental los logs de RustDesk tanto en el perfil de
-    usuario (%APPDATA%\\RustDesk\\log) como en los del servicio Windows
-    (ServiceProfiles\\LocalService y ProgramData). Conserva el último estado
-    válido ante líneas de ruido para evitar cierres falsos de sesión.
+    Detecta sesiones activas de RustDesk combinando:
+    1. Inspección en vivo de procesos hijos de RustDesk (--cm al recibir control
+       remoto, --connect/--file-transfer al controlar) y sockets TCP ESTABLISHED
+       hacia el relay hbbr (puerto 21117).
+    2. Lectura incremental de logs en perfil de usuario, LocalSystem (RustDesk 1.5+),
+       LocalService y ProgramData.
     """
+    _IGNORE_DIRS = ("install", "check-hwcodec-config", "uninstall-")
+
     def __init__(self):
-        self._is_remote_active: bool = False
+        self._log_active: bool = False
+        self._live_active: bool = False
         self._remote_id: str = "N/A"
         self._last_log_entry: str = ""
         self._offsets: dict = {}
@@ -187,6 +192,7 @@ class RustDeskSessionDetector:
         if appdata:
             dirs.append(os.path.join(appdata, "RustDesk", "log"))
         sys_root = os.environ.get("SystemRoot", r"C:\Windows")
+        dirs.append(os.path.join(sys_root, "System32", "config", "systemprofile", "AppData", "Roaming", "RustDesk", "log"))
         dirs.append(os.path.join(sys_root, "ServiceProfiles", "LocalService", "AppData", "Roaming", "RustDesk", "log"))
         prog_data = os.environ.get("PROGRAMDATA", r"C:\ProgramData")
         dirs.append(os.path.join(prog_data, "RustDesk", "log"))
@@ -198,22 +204,62 @@ class RustDeskSessionDetector:
         for base in cls._candidate_log_dirs():
             try:
                 for root, _, names in os.walk(base):
+                    low_root = root.lower()
+                    if any(tag in low_root for tag in cls._IGNORE_DIRS):
+                        continue
                     for name in names:
                         if name.endswith(".log"):
                             files.append(os.path.join(root, name))
             except Exception:
                 continue
         files.sort(key=lambda p: os.path.getmtime(p) if os.path.exists(p) else 0, reverse=True)
-        return files[:4]
+        return files[:6]
+
+    @staticmethod
+    def _probe_live_runtime() -> tuple:
+        """
+        Comprueba procesos activos de sesión RustDesk (--cm, --connect, --file-transfer)
+        y conexiones TCP ESTABLISHED al relay hbbr (puerto 21117).
+        Devuelve (is_active: bool, peer_id: Optional[str], note: str).
+        """
+        rd_pids = set()
+        for proc in psutil.process_iter(["pid", "name", "cmdline"]):
+            try:
+                pname = (proc.info.get("name") or "").lower()
+                if "rustdesk" not in pname:
+                    continue
+                rd_pids.add(proc.info["pid"])
+                cmdline = [str(a) for a in (proc.info.get("cmdline") or [])]
+                cmd_low = [a.lower() for a in cmdline]
+                if "--cm" in cmd_low:
+                    return True, None, "process:--cm (incoming remote session)"
+                for flag in ("--connect", "--file-transfer", "--port-forward"):
+                    if flag in cmd_low:
+                        idx = cmd_low.index(flag)
+                        peer = cmdline[idx + 1] if idx + 1 < len(cmdline) else None
+                        m_id = _RD_PEER_ID_RE.search(peer or "")
+                        return True, (m_id.group(1) if m_id else None), f"process:{flag}"
+            except (psutil.NoSuchProcess, psutil.AccessDenied, Exception):
+                continue
+
+        if rd_pids:
+            try:
+                for conn in psutil.net_connections(kind="tcp"):
+                    if conn.status == psutil.CONN_ESTABLISHED and conn.raddr and conn.raddr.port in (21117, 21119):
+                        if not conn.pid or conn.pid in rd_pids:
+                            return True, None, f"socket:hbbr:{conn.raddr.port}"
+            except Exception:
+                pass
+        return False, None, ""
 
     def check(self) -> dict:
+        # 1. Lectura incremental de archivos .log
         for path in self._find_recent_log_files():
             try:
                 size = os.path.getsize(path)
                 prev_offset = self._offsets.get(path)
                 with open(path, "r", encoding="utf-8", errors="ignore") as f:
                     if prev_offset is None or size < prev_offset:
-                        # Primera lectura o rotación de log: leer solo los últimos 8 KB
                         f.seek(max(0, size - 8192))
                     else:
                         f.seek(prev_offset)
@@ -230,19 +276,35 @@ class RustDeskSessionDetector:
                     self._last_log_entry = line[:200]
                     low = line.lower()
                     if any(m in low for m in _RD_END_MARKERS):
-                        self._is_remote_active = False
-                        self._remote_id = "N/A"
+                        self._log_active = False
+                        if not self._live_active:
+                            self._remote_id = "N/A"
                     elif any(m in low for m in _RD_START_MARKERS):
-                        self._is_remote_active = True
+                        self._log_active = True
                         m_id = _RD_PEER_ID_RE.search(line)
                         if m_id:
                             self._remote_id = m_id.group(1)
             except Exception as e:
                 logger.debug(f"Error inspeccionando log de RustDesk ({path}): {e}")
 
+        # 2. Detección en tiempo real por procesos (--cm / --connect) y socket relay (21117)
+        was_live = self._live_active
+        live_now, live_peer, live_note = self._probe_live_runtime()
+        self._live_active = live_now
+        if live_now:
+            if live_peer:
+                self._remote_id = live_peer
+            if live_note:
+                self._last_log_entry = live_note
+        elif was_live and not live_now:
+            # La sesión en vivo acaba de cerrarse: limpiar también bandera de log
+            self._log_active = False
+            self._remote_id = "N/A"
+
+        is_active = self._live_active or self._log_active
         return {
-            "is_remote_active": self._is_remote_active,
-            "remote_id": self._remote_id,
+            "is_remote_active": is_active,
+            "remote_id": self._remote_id if is_active else "N/A",
             "last_log_entry": self._last_log_entry,
         }
 
@@ -433,9 +495,14 @@ class TelemetryAgent:
         idle_secs = get_idle_seconds()
         is_idle = idle_secs >= self.idle_threshold
         rustdesk_data = self.rustdesk.check()
-        
+        fg_win = get_foreground_window_title()
+        if rustdesk_data.get("is_remote_active") and rustdesk_data.get("remote_id") in (None, "", "N/A"):
+            m_win = re.match(r"^\s*(\d{8,11})\s*-\s*(?:Remote Desktop\s*-\s*)?RustDesk\b", fg_win or "", re.IGNORECASE)
+            if m_win:
+                rustdesk_data["remote_id"] = m_win.group(1)
+
         sysmon_events = self.sysmon.collect(max_events=10) if self.enable_sysmon else []
-        
+
         payload = {
             "client_id": self.client_id,
             "student_name": self.student_name,
@@ -443,7 +510,7 @@ class TelemetryAgent:
             "timestamp_utc": datetime.now(timezone.utc).isoformat(),
             "idle_seconds": round(idle_secs, 1),
             "is_idle": is_idle,
-            "foreground_window": get_foreground_window_title(),
+            "foreground_window": fg_win,
             "cpu_percent": psutil.cpu_percent(interval=None),
             "ram_percent": psutil.virtual_memory().percent,
             "rustdesk_session": rustdesk_data,

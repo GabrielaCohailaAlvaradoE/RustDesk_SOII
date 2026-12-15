@@ -234,6 +234,7 @@ def init_db():
         sysmon_count INTEGER DEFAULT 0
     )
     """)
+    _ensure_column(cursor, "remote_sessions", "remote_id", "TEXT")
 
     # Último estado conocido de cada estación (para "Sin señal" y transiciones)
     cursor.execute("""
@@ -497,6 +498,20 @@ def close_session(cursor, session_id: int, end_ts: datetime, reason: str) -> flo
     return (end_ts - start).total_seconds() if start else 0.0
 
 
+_RD_WIN_PEER_RE = re.compile(r"^\s*(\d{8,11})\s*-\s*(?:Remote Desktop\s*-\s*)?RustDesk\b", re.IGNORECASE)
+
+
+def _effective_remote_id(p: "TelemetryPayload") -> str:
+    rid = (p.rustdesk_session.remote_id or "").strip()
+    if rid and rid != "N/A":
+        return rid
+    if p.rustdesk_session.is_remote_active and p.foreground_window:
+        m = _RD_WIN_PEER_RE.match(p.foreground_window)
+        if m:
+            return m.group(1)
+    return "N/A"
+
+
 def update_client_state(cursor, p: "TelemetryPayload", now: datetime) -> Optional[int]:
     """
     Aplica la telemetría recibida al estado de la estación: abre o cierra la sesión
@@ -525,10 +540,12 @@ def update_client_state(cursor, p: "TelemetryPayload", now: datetime) -> Optiona
         offline_alerted = 0
 
     remote = p.rustdesk_session.is_remote_active
+    eff_rid = _effective_remote_id(p) if remote else "N/A"
+    p.rustdesk_session.remote_id = eff_rid
     if remote and not open_id:
         cursor.execute(
-            "INSERT INTO remote_sessions (client_id, started_at, last_event_at) VALUES (?, ?, ?)",
-            (cid, ts.isoformat(), ts.isoformat()),
+            "INSERT INTO remote_sessions (client_id, started_at, last_event_at, remote_id) VALUES (?, ?, ?, ?)",
+            (cid, ts.isoformat(), ts.isoformat(), eff_rid),
         )
         open_id = cursor.lastrowid
         idle_alerted = 0
@@ -537,10 +554,11 @@ def update_client_state(cursor, p: "TelemetryPayload", now: datetime) -> Optiona
             actor="agent",
             action="session_started",
             target=cid,
-            detail=f"session_id={open_id}; remote_id={p.rustdesk_session.remote_id or 'N/A'}",
+            detail=f"session_id={open_id}; remote_id={eff_rid}",
             ts=ts.isoformat(),
         )
-        notify(f"🟠 <b>{h(cid)}</b> inició una sesión remota de RustDesk a las {fmt_local(ts)}.{tag}")
+        peer_tag = f" (Peer ID: <code>{h(eff_rid)}</code>)" if eff_rid != "N/A" else ""
+        notify(f"🟠 <b>{h(cid)}</b> inició una sesión remota de RustDesk{peer_tag} a las {fmt_local(ts)}.{tag}")
     elif not remote and open_id:
         duration = close_session(cursor, open_id, ts, "fin de sesión")
         append_audit(
@@ -559,9 +577,10 @@ def update_client_state(cursor, p: "TelemetryPayload", now: datetime) -> Optiona
         cursor.execute(
             """UPDATE remote_sessions
                SET last_event_at = ?, max_idle_seconds = MAX(max_idle_seconds, ?),
-                   samples = samples + 1, sysmon_count = sysmon_count + ?
+                   samples = samples + 1, sysmon_count = sysmon_count + ?,
+                   remote_id = CASE WHEN (remote_id IS NULL OR remote_id = '' OR remote_id = 'N/A') AND ? != 'N/A' THEN ? ELSE remote_id END
                WHERE id = ?""",
-            (ts.isoformat(), p.idle_seconds, len(p.sysmon_events or []), session_id),
+            (ts.isoformat(), p.idle_seconds, len(p.sysmon_events or []), eff_rid, eff_rid, session_id),
         )
         if p.idle_seconds >= IDLE_ALERT_SECONDS and not idle_alerted:
             notify(
@@ -1151,7 +1170,7 @@ def get_client_sessions(
         params.append(until)
     params.append(limit)
     cursor.execute(f"""
-    SELECT id, client_id, started_at, ended_at, last_event_at, end_reason, max_idle_seconds, samples, sysmon_count
+    SELECT id, client_id, started_at, ended_at, last_event_at, end_reason, max_idle_seconds, samples, sysmon_count, remote_id
     FROM remote_sessions WHERE {' AND '.join(clauses)} ORDER BY id DESC LIMIT ?
     """, params)
     sessions = []
@@ -1906,6 +1925,7 @@ DASHBOARD_HTML = """
                                 <span class="text-white font-semibold">${fmtTime(s.started_at, true)}</span>
                                 <span class="text-slate-500">→</span>
                                 ${s.in_progress ? '<span class="text-amber-300 font-semibold">en curso</span>' : `<span class="text-slate-200">${fmtTime(s.ended_at)}</span>`}
+                                ${s.remote_id && s.remote_id !== 'N/A' ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-sky-500/15 text-sky-300 border border-sky-500/30">Peer ID: ${esc(s.remote_id)}</span>` : ''}
                                 ${s.end_reason === 'pérdida de señal' ? '<span class="px-2 py-0.5 rounded-full text-[10px] bg-rose-500/15 text-rose-300 border border-rose-500/30">cerrada por pérdida de señal</span>' : ''}
                             </p>
                             <p class="text-slate-400">Duración: <span class="text-sky-300 font-medium">${fmtDur(s.duration_seconds)}</span>

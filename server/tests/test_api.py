@@ -202,6 +202,13 @@ check("filtro por fecha (since/until) en sesiones y timeline",
       len(cl.get("/api/v1/dashboard/sessions/PC_TEST?since=2099-01-01T00:00:00Z", auth=AUTH).json()["sessions"]) == 0
       and len(cl.get("/api/v1/dashboard/timeline/PC_TEST?until=2000-01-01T00:00:00Z", auth=AUTH).json()["timeline"]) == 0)
 
+# Inferencia de Peer ID desde título de ventana de RustDesk
+tel("PC_PEER", True, win="369213516 - Remote Desktop - RustDesk", ts=t0)
+tel("PC_PEER", False, ts=t0 + timedelta(seconds=10))
+peer_sessions = cl.get("/api/v1/dashboard/sessions/PC_PEER", auth=AUTH).json()["sessions"]
+check("sesión remota infiere y persiste Peer ID desde ventana activa de RustDesk",
+      len(peer_sessions) == 1 and peer_sessions[0]["remote_id"] == "369213516")
+
 # Bitácora encadenada SHA-256: íntegra antes de alterar y alerta al modificar 1 fila
 v_ok = cl.get("/api/v1/dashboard/audit/verify", auth=AUD).json()
 check("bitácora encadenada SHA-256 válida antes de manipulación",
@@ -234,6 +241,7 @@ os.makedirs(rd_dir, exist_ok=True)
 rd_log = os.path.join(rd_dir, "rustdesk.log")
 det = agent_mod.RustDeskSessionDetector()
 det._find_recent_log_files = lambda: [rd_log]
+det._probe_live_runtime = lambda: (False, None, "")
 with open(rd_log, "w", encoding="utf-8") as f:
     f.write("2026-12-10 09:00:01 INFO connection established peer 123456789\n")
 st1 = det.check()

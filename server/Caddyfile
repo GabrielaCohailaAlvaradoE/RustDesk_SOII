@@ -9,6 +9,8 @@
 
 {
 	auto_https disable_redirects
+	default_sni {$WG_SERVER_IP:10.50.10.1}
+	admin off
 }
 
 {$WG_SERVER_IP:10.50.10.1}:443 {

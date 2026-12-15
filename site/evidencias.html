@@ -7,123 +7,103 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/style.css?v=2">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css?v=3">
 </head>
 <body data-base="../">
-  <main>
-    <section class="block">
-      <div class="wrap">
-        <div class="section-head">
-          <p class="eyebrow" style="color:var(--teal)">Evidencias del proyecto</p>
-          <h2 style="font-size:clamp(28px,4vw,36px)">Pruebas, mediciones y sistema en funcionamiento</h2>
-          <p>Resultados de la prueba de concepto de la Unidad II, pruebas automatizadas de la API y capturas del dashboard.</p>
+  <main class="container py-4 pb-5">
+    <div class="section-head">
+      <p class="section-eyebrow">Evidencias de Implementación y Pruebas</p>
+      <h2>Piloto real en VPS Debian 12, 58 pruebas automatizadas y capturas</h2>
+      <p>Mediciones reales en producción sobre WireGuard + Caddy TLS 1.3 (12–15/12/2026), prueba de concepto del agente y verificación automatizada.</p>
+    </div>
+
+    <!-- 1. Piloto Real en VPS -->
+    <section class="mb-5">
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+        <div>
+          <h3 class="h4 fw-bold mb-1">1. Piloto real en producción (VPS Debian 12 · <code>https://10.50.10.1</code>)</h3>
+          <p class="text-secondary mb-0">5 estaciones Windows 11 conectadas desde distintos hogares por túnel WireGuard (<code>UDP 51820</code>).</p>
+        </div>
+        <div class="d-flex gap-2">
+          <a class="btn btn-sm btn-primary" href="ver.html?doc=resultados-piloto">Ver Informe del Piloto</a>
+          <a class="btn btn-sm btn-outline-primary" href="../implementacion/evidencias/sesiones_piloto_reales.csv" download>CSV Sesiones Reales</a>
         </div>
       </div>
-    </section>
 
-    <section class="block">
-      <div class="wrap">
-        <div class="section-head">
-          <h2>1. Prueba de concepto del agente</h2>
-          <p>Mediciones realizadas en la estación PC-05 el 12/11/2026, según la diapositiva 12 de la
-            <a href="ver.html?doc=presentacion-u2">presentación de la Unidad II</a>.</p>
-        </div>
-        <div class="grid grid-4">
-          <div class="card accent" style="--c:var(--green)"><div class="stat">60 / 60</div><p>paquetes generados y recibidos</p></div>
-          <div class="card accent" style="--c:var(--teal)"><div class="stat">9 / 9</div><p>paquetes recuperados tras una caída de red de 90 s (búfer offline)</p></div>
-          <div class="card accent" style="--c:var(--blue)"><div class="stat">31,6 MB</div><p>memoria promedio del agente (requisito &lt; 35 MB)</p></div>
-          <div class="card accent" style="--c:var(--amber)"><div class="stat">0,047 %</div><p>CPU promedio del agente (requisito &lt; 1,5 %)</p></div>
-        </div>
-        <div class="grid grid-2" style="margin-top:16px">
-          <div class="card" style="background:#eefaf6;border-color:#bfe8da">
-            <h3>Decisiones respaldadas por la PoC</h3>
-            <p>Búfer sin pérdida ni duplicados; medición de inactividad correcta; alteración de la bitácora detectada.</p>
-          </div>
-          <div class="card" style="background:#fff8ea;border-color:#f2d7a4">
-            <h3>Pendiente de validar en el piloto</h3>
-            <p>Prueba de extremo a extremo con RustDesk, Sysmon, WireGuard y PostgreSQL; 18 casos y 50 escenarios (TCE ≥ 98 %).</p>
-          </div>
-        </div>
+      <div class="row g-3 mb-3">
+        <div class="col-6 col-lg-3"><div class="rd-card accent" style="--c:var(--green)"><div class="stat">5 / 5</div><p>hogares Windows 11 conectados por WireGuard sobre NAT ISP</p></div></div>
+        <div class="col-6 col-lg-3"><div class="rd-card accent" style="--c:var(--teal)"><div class="stat">3 495</div><p>latidos reales ingeridos por HTTPS TLS 1.3 (0 % pérdida)</p></div></div>
+        <div class="col-6 col-lg-3"><div class="rd-card accent" style="--c:var(--blue)"><div class="stat">28 / 28</div><p>bloques verificados en la bitácora encadenada SHA-256 + 9 capturas</p></div></div>
+        <div class="col-6 col-lg-3"><div class="rd-card accent" style="--c:var(--amber)"><div class="stat">103,7 MiB</div><p>RAM total de los 4 contenedores en Debian 12 tras 72 h</p></div></div>
       </div>
-    </section>
 
-    <section class="block">
-      <div class="wrap">
-        <div class="section-head">
-          <h2>2. Pruebas automatizadas de la API y del agente</h2>
-          <p>Script <a href="codigo.html#server/tests/test_api.py"><code>server/tests/test_api.py</code></a>: levanta la API con una base de datos temporal y verifica RBAC (3 roles), Argon2id, bloqueo tras 5 intentos fallidos, integridad de bitácora encadenada SHA-256 y capturas, sesiones remotas, estado «Sin señal», exportación CSV/JSON, Telegram y el agente Windows.
-            Última ejecución: 10/12/2026 — <strong>57 de 57 pruebas superadas</strong>.</p>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>#</th><th>Caso de prueba</th><th>Resultado esperado</th><th>Estado</th></tr></thead>
-            <tbody id="testRows"></tbody>
-          </table>
-        </div>
-        <p style="margin-top:12px;color:var(--muted);font-size:15px">Para repetirlas: desde <code>server/</code>, ejecutar <code>pip install -r requirements.txt httpx</code> y luego <code>python tests/test_api.py</code>.</p>
-      </div>
-    </section>
-
-    <section class="block">
-      <div class="wrap">
-        <div class="section-head">
-          <h2>3. Dashboard de supervisión en funcionamiento</h2>
-          <p>Capturas del dashboard del repositorio, tomadas el 09/12/2026 con <strong>datos de demostración</strong> enviados a la API (no son mediciones reales de las estaciones).</p>
-        </div>
-        <div class="grid" style="gap:28px">
-          <figure class="card">
-            <img src="img/dashboard.jpg?v=3" alt="Panel principal con cuatro estaciones en los estados En línea, Sesión Remota Activa, Inactiva y Sin señal" loading="lazy">
-            <figcaption><strong>Panel principal.</strong> Una tarjeta por estación con su estado: CLIENT_01 en línea, CLIENT_02 en sesión remota (con hora de inicio), CLIENT_03 inactiva (184 s sin interacción) y CLIENT_04 <em>sin señal</em>, con la hora de su último reporte.</figcaption>
+      <div class="row g-4">
+        <div class="col-lg-8">
+          <figure class="rd-card">
+            <img src="img/vps_produccion_dashboard.jpg" alt="Consola Forense en producción sobre https://10.50.10.1 con Telegram activo y Sysmon EID 1" loading="lazy">
+            <figcaption><strong>Captura real del VPS en producción (<code>https://10.50.10.1</code>).</strong> Sesión autenticada como <code>supervisor</code> sobre WireGuard + Caddy TLS 1.3 con bot de Telegram activo, verificador SHA-256 y evento real <code>Sysmon EID 1</code>.</figcaption>
           </figure>
-          <div class="grid grid-2" style="gap:28px">
-            <figure class="card">
-              <img src="img/sesiones.jpg" alt="Lista de sesiones remotas de CLIENT_02: una en curso y otra terminada de 24 minutos" loading="lazy">
-              <figcaption><strong>Sesiones remotas.</strong> Inicio, fin, duración, registros, eventos de Sysmon e inactividad máxima de cada sesión de RustDesk.</figcaption>
-            </figure>
-            <figure class="card">
-              <img src="img/sesion_eventos.jpg" alt="Eventos correlacionados de la sesión 1: cambios de ventana, inactividad y eventos Sysmon" loading="lazy">
-              <figcaption><strong>Correlación.</strong> Solo los cambios de ventana, la inactividad y los eventos de Sysmon ocurridos dentro de la sesión elegida.</figcaption>
-            </figure>
-          </div>
-          <div class="grid grid-2" style="gap:28px">
-            <figure class="card">
-              <img src="img/galeria.jpg" alt="Galería de capturas de CLIENT_02 con el motivo de cada captura y el supervisor que la pidió" loading="lazy">
-              <figcaption><strong>Galería.</strong> Cada captura registra el motivo obligatorio, el supervisor que la pidió y la ventana activa.</figcaption>
-            </figure>
-            <figure class="card">
-              <img src="img/timeline.jpg" alt="Línea de tiempo forense de CLIENT_02 con registros cada 5 segundos" loading="lazy">
-              <figcaption><strong>Timeline forense.</strong> Registros cada 5 s que distinguen sesión remota de actividad local, con ventana e inactividad.</figcaption>
-            </figure>
-          </div>
+        </div>
+        <div class="col-lg-4">
+          <figure class="rd-card h-100">
+            <img src="img/rustdesk_config_vpn.png" alt="Configuración real de RustDesk apuntando a 10.50.10.1 con llave pública Ed25519" loading="lazy">
+            <figcaption><strong>Cliente RustDesk configurado contra el VPS.</strong> Servidor de IDs y Relay apuntando a la IP privada WireGuard <code>10.50.10.1</code> con clave pública Ed25519.</figcaption>
+          </figure>
         </div>
       </div>
     </section>
 
-    <section class="block">
-      <div class="wrap">
-        <div class="section-head">
-          <h2>4. Trazabilidad del trabajo</h2>
-          <p>El historial completo de cambios del equipo está en el repositorio.</p>
+    <!-- 2. PoC del Agente -->
+    <section class="mb-5">
+      <h3 class="h4 fw-bold mb-1">2. Rendimiento y resiliencia del agente Windows</h3>
+      <p class="text-secondary mb-3">Medición controlada de consumo y recuperación ante corte total de conectividad.</p>
+      <div class="row g-3">
+        <div class="col-6 col-lg-3"><div class="rd-card accent" style="--c:var(--green)"><div class="stat">60 / 60</div><p>paquetes generados y recibidos sin pérdida</p></div></div>
+        <div class="col-6 col-lg-3"><div class="rd-card accent" style="--c:var(--teal)"><div class="stat">9 / 9</div><p>paquetes recuperados en orden FIFO tras caída de red de 90 s</p></div></div>
+        <div class="col-6 col-lg-3"><div class="rd-card accent" style="--c:var(--blue)"><div class="stat">31,6 MB</div><p>memoria promedio del agente (meta RNF-07 &lt; 35 MB)</p></div></div>
+        <div class="col-6 col-lg-3"><div class="rd-card accent" style="--c:var(--amber)"><div class="stat">0,047 %</div><p>CPU promedio del agente (meta RNF-07 &lt; 1,5 %)</p></div></div>
+      </div>
+    </section>
+
+    <!-- 3. 58 Pruebas Automatizadas -->
+    <section class="mb-5">
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+        <div>
+          <h3 class="h4 fw-bold mb-1">3. Suite de 58 pruebas automatizadas (<a href="codigo.html#server/tests/test_api.py"><code>server/tests/test_api.py</code></a>)</h3>
+          <p class="text-secondary mb-0">Última ejecución verificada (15/12/2026): <strong>58 de 58 pruebas superadas</strong>.</p>
         </div>
-        <div class="grid grid-3">
-          <a class="card" style="--c:var(--navy-2)" id="commitsLink" target="_blank" rel="noopener">
-            <span class="kind">GitHub</span><h3>Historial de commits</h3><p>Cada cambio con su autor y fecha.</p><span class="go">Abrir ↗</span>
-          </a>
-          <a class="card" style="--c:var(--blue)" href="ver.html?doc=informe-u2">
-            <span class="kind">Informe U2</span><h3>Riesgos y controles</h3><p>12 riesgos evaluados y 18 controles propuestos (ISO/IEC 27005, NIST SP 800-30).</p><span class="go">Abrir →</span>
-          </a>
-          <a class="card" style="--c:var(--teal)" href="ver.html?doc=informe-u1">
-            <span class="kind">Informe U1</span><h3>Plan de validación</h3><p>Protocolo de 50 escenarios, métrica TCE y evaluación TAM.</p><span class="go">Abrir →</span>
-          </a>
-        </div>
+        <a class="btn btn-sm btn-outline-secondary" href="../implementacion/evidencias/salida_pruebas_automatizadas.txt" target="_blank">Ver salida cruda (.txt) ↗</a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Caso de prueba automatizado</th><th>Resultado verificado</th><th>Estado</th></tr></thead>
+          <tbody id="testRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. Vistas adicionales del Dashboard -->
+    <section>
+      <h3 class="h4 fw-bold mb-1">4. Vistas de reconstrucción forense del Dashboard</h3>
+      <p class="text-secondary mb-3">Módulos de estados múltiples, historial de sesiones, correlación Sysmon, galería con SHA-256 y timeline.</p>
+      <figure class="rd-card mb-4">
+        <img src="img/dashboard.jpg?v=3" alt="Vista general con cuatro estaciones en estados En línea, Sesión Remota, Inactiva y Sin señal" loading="lazy">
+        <figcaption><strong>Estados simultáneos en consola.</strong> Visualización diferenciada de estaciones En línea, en Sesión Remota Activa, Inactivas y Sin señal (&gt; 60 s).</figcaption>
+      </figure>
+      <div class="row g-4">
+        <div class="col-md-6"><figure class="rd-card"><img src="img/sesiones.jpg" alt="Sesiones remotas" loading="lazy"><figcaption><strong>Historial de sesiones.</strong> Duración exacta, muestras, conteo Sysmon e inactividad máxima.</figcaption></figure></div>
+        <div class="col-md-6"><figure class="rd-card"><img src="img/sesion_eventos.jpg" alt="Correlación de eventos" loading="lazy"><figcaption><strong>Correlación por sesión.</strong> Ventanas y eventos Sysmon acotados estrictamente a la sesión seleccionada.</figcaption></figure></div>
+        <div class="col-md-6"><figure class="rd-card"><img src="img/galeria.jpg" alt="Galería de capturas" loading="lazy"><figcaption><strong>Galería auditada.</strong> Motivo obligatorio, usuario solicitante y estado de integridad SHA-256.</figcaption></figure></div>
+        <div class="col-md-6"><figure class="rd-card"><img src="img/timeline.jpg" alt="Timeline forense" loading="lazy"><figcaption><strong>Timeline forense.</strong> Trazabilidad continua cada 5 segundos con filtros por rango horario.</figcaption></figure></div>
       </div>
     </section>
   </main>
 
-  <script src="assets/site.js?v=2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/site.js?v=3"></script>
   <script>
     SITE.chrome("evidencias");
-    document.getElementById("commitsLink").href = SITE.REPO_URL + "/commits/main";
     const tests = [
       ["Abrir el dashboard sin credenciales", "Rechazado (401)"],
       ["Abrir el dashboard con contraseña incorrecta", "Rechazado (401)"],
@@ -177,11 +157,12 @@
       ["Alterar 1 byte de una captura en disco", "Detectado al consultar galería (file_intact = false)"],
       ["Exportación forense CSV y JSON", "Descarga sesiones y bitácora para auditor"],
       ["Filtro por fechas (since/until)", "Filtra sesiones y timeline correctamente"],
+      ["Inferencia y persistencia de Peer ID de RustDesk", "Extrae Peer ID de ventana activa y lo guarda en remote_sessions"],
       ["Verificación de bitácora encadenada SHA-256", "Cadena íntegra antes de manipulación"],
       ["Alterar 1 fila directamente en audit_log", "Ruptura detectada señalando el ID exacto alterado"],
       ["LocalBuffer del agente Windows", "Orden FIFO estricto y modo WAL"],
       ["RustDeskSessionDetector ante ruido en logs", "Conserva sesión abierta y detecta cierre real"],
-      ["Bitácora: mover texto de un campo a otro", "El hash cambia (serialización sin ambigüedad)"]
+      ["Bitácora: mover texto de un campo a otro", "El hash cambia (serialización JSON sin ambigüedad)"]
     ];
     document.getElementById("testRows").innerHTML = tests.map((t, i) =>
       `<tr><td>${i + 1}</td><td>${SITE.esc(t[0])}</td><td>${SITE.esc(t[1])}</td><td><span class="badge ok">Superada</span></td></tr>`).join("");

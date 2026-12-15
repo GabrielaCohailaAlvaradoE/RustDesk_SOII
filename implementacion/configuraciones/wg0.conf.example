@@ -1,0 +1,56 @@
+# ==============================================================================
+# Plantilla WireGuard (Zona Z2 — Topología en Estrella y 3 Segmentos L3)
+# Guardar en /etc/wireguard/wg0.conf con permisos 600 en Debian 12
+# Generar llaves con: wg genkey | tee private.key | wg pubkey > public.key
+# ==============================================================================
+
+[Interface]
+# Segmento de Servicios: 10.50.10.0/24 (VPS central = 10.50.10.1)
+Address = 10.50.10.1/16
+ListenPort = 51820
+PrivateKey = <REEMPLAZAR_LLAVE_PRIVADA_VPS>
+
+# --- Segmento de Estaciones: 10.50.20.0/24 (solo ingesta HTTPS + RustDesk) ---
+[Peer]
+# PC-01 (Cohaila)
+PublicKey = <LLAVE_PUBLICA_PC01>
+AllowedIPs = 10.50.20.11/32
+
+[Peer]
+# PC-02 (Calderon)
+PublicKey = <LLAVE_PUBLICA_PC02>
+AllowedIPs = 10.50.20.12/32
+
+[Peer]
+# PC-03 (Alvarado)
+PublicKey = <LLAVE_PUBLICA_PC03>
+AllowedIPs = 10.50.20.13/32
+
+[Peer]
+# PC-04 (Esteban)
+PublicKey = <LLAVE_PUBLICA_PC04>
+AllowedIPs = 10.50.20.14/32
+
+[Peer]
+# PC-05 (Lopez)
+PublicKey = <LLAVE_PUBLICA_PC05>
+AllowedIPs = 10.50.20.15/32
+
+# --- Segmento de Administración: 10.50.99.0/24 (SSH, Dashboard y RustDesk) ---
+[Peer]
+# PC-ADM (Lanchipa)
+PublicKey = <LLAVE_PUBLICA_PCADM>
+AllowedIPs = 10.50.99.10/32
+
+# ==============================================================================
+# Referencia para el cliente Windows (Split Tunneling + NAT Traversal):
+# [Interface]
+# PrivateKey = <LLAVE_PRIVADA_PC>
+# Address = 10.50.20.11/32
+#
+# [Peer]
+# PublicKey = <LLAVE_PUBLICA_VPS>
+# Endpoint = <IP_PUBLICA_VPS>:51820
+# AllowedIPs = 10.50.10.0/24
+# PersistentKeepalive = 25
+# ==============================================================================

@@ -1,0 +1,54 @@
+version: '3.8'
+
+services:
+  # Servicio de Identificación y Señalización de RustDesk
+  hbbs:
+    container_name: rustdesk-hbbs
+    image: rustdesk/rustdesk-server:latest
+    command: hbbs -r 0.0.0.0:21117 -k _
+    volumes:
+      - ./data:/root
+    network_mode: "host"
+    restart: unless-stopped
+    depends_on:
+      - hbbr
+
+  # Servicio de Retransmisión (Relay) de RustDesk
+  hbbr:
+    container_name: rustdesk-hbbr
+    image: rustdesk/rustdesk-server:latest
+    command: hbbr -k _
+    volumes:
+      - ./data:/root
+    network_mode: "host"
+    restart: unless-stopped
+
+  # API Backend de Ingestión y Dashboard de Supervisión
+  api-dashboard:
+    container_name: rustdesk-audit-api
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./db_data:/app/data
+      - ./screenshots:/app/screenshots
+    restart: unless-stopped
+    environment:
+      - API_TOKEN=${API_TOKEN:-SECRET_TOKEN_UPT_2026}
+      # Credenciales RBAC del Dashboard (definidas en server/.env, ver .env.example)
+      - DASHBOARD_USER=${DASHBOARD_USER:-supervisor}
+      - DASHBOARD_PASSWORD=${DASHBOARD_PASSWORD:-}
+      - ADMIN_USER=${ADMIN_USER:-admin}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
+      - AUDITOR_USER=${AUDITOR_USER:-auditor}
+      - AUDITOR_PASSWORD=${AUDITOR_PASSWORD:-}
+      - MAX_LOGIN_ATTEMPTS=${MAX_LOGIN_ATTEMPTS:-5}
+      - LOCKOUT_SECONDS=${LOCKOUT_SECONDS:-300}
+      # Estado de estaciones y alertas de Telegram (opcionales, ver .env.example)
+      - OFFLINE_AFTER_SECONDS=${OFFLINE_AFTER_SECONDS:-60}
+      - IDLE_ALERT_SECONDS=${IDLE_ALERT_SECONDS:-600}
+      - DISPLAY_UTC_OFFSET=${DISPLAY_UTC_OFFSET:--5}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}

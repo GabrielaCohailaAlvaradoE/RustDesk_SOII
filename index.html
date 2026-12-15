@@ -3,191 +3,675 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RustDesk SO II — Seguimiento de conexiones remotas</title>
-  <meta name="description" content="Proyecto de Sistemas Operativos II (UPT): seguimiento y análisis de conexiones de escritorio remoto con RustDesk y telemetría de Windows. Informes, presentación, manuales, código y evidencias.">
+  <title>RustDesk SO II — Tracking and Analyzing Remote Desktop Connection Logs using RustDesk</title>
+  <meta name="description" content="Proyecto Final de Sistemas Operativos II (Ciclo 2026-II, UPT): Plataforma autohospedada de trazabilidad y auditoría forense de sesiones remotas con RustDesk Server OSS, WireGuard, Caddy TLS 1.3, FastAPI y Sysmon.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="site/assets/style.css?v=2">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="site/assets/style.css?v=3">
 </head>
 <body data-base="">
 
-  <section class="hero">
-    <div class="wrap">
-      <div>
-        <p class="eyebrow">Sistemas Operativos II · Universidad Privada de Tacna</p>
-        <h1>Seguimiento y análisis de conexiones remotas <span>con RustDesk</span></h1>
-        <p class="lead">
-          Plataforma autohospedada que une las sesiones de RustDesk con la telemetría de Windows
-          (inactividad, procesos y archivos) para reconstruir lo que ocurrió en cada conexión remota,
-          sin registrar teclas ni cámara.
-        </p>
-        <div class="hero-meta">
-          <span class="pill">RustDesk Server OSS</span>
-          <span class="pill">Debian 12 + Docker</span>
-          <span class="pill">FastAPI</span>
-          <span class="pill">Agente Windows + Sysmon</span>
-          <span class="pill">Ley N° 31572</span>
+  <!-- ================================================================== -->
+  <!-- 1. INICIO (Nombre del proyecto, Integrantes, Curso, Ciclo académico) -->
+  <!-- ================================================================== -->
+  <header class="hero" id="inicio">
+    <div class="container">
+      <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+          <p class="eyebrow">Universidad Privada de Tacna · EPIS · Curso: Sistemas Operativos II · Ciclo Académico: 2026-II</p>
+          <h1>Tracking and Analyzing Remote Desktop Connection Logs <span>using RustDesk</span></h1>
+          <p class="lead mt-3 mb-4">
+            Plataforma autohospedada de auditoría forense desplegada en un <strong>VPS Linux Debian 12</strong> sobre
+            <strong>WireGuard VPN + Caddy TLS 1.3</strong> que correlaciona las sesiones remotas de <strong>RustDesk Server OSS</strong>
+            con eventos de <strong>Sysmon (EID 1 y 11)</strong> e inactividad física en estaciones <strong>Windows 11</strong>,
+            preservando la privacidad conforme a la <strong>Ley N.° 31572</strong>.
+          </p>
+          <div class="d-flex flex-wrap gap-2 mb-4">
+            <span class="pill">VPS Debian 12 en Producción</span>
+            <span class="pill">WireGuard UDP 51820 · ip_forward=0</span>
+            <span class="pill">Caddy TLS 1.3 · FastAPI</span>
+            <span class="pill">Argon2id · RBAC · SHA-256</span>
+            <span class="pill">58/58 Tests OK</span>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-mint px-4 py-2" href="#implementacion">Ver Implementación y Demo</a>
+            <a class="btn btn-outline-light px-3 py-2 fw-semibold" href="site/ver.html?doc=informe-u2">Informe Diseño (PDF)</a>
+            <a class="btn btn-outline-info px-3 py-2 fw-semibold" href="site/ver.html?doc=guion-final">Guion Sustentación 25 min</a>
+          </div>
         </div>
-        <div class="hero-actions">
-          <a class="btn btn-primary" href="#material">Ver material del proyecto</a>
-          <a class="btn btn-ghost" href="site/ver.html?doc=presentacion-u2">Presentación</a>
+        <div class="col-lg-5 text-center">
+          <svg class="topo" viewBox="0 0 420 345" role="img" aria-label="Topología en estrella sobre WireGuard: 5 estaciones Windows 11 y nodo de administración hacia VPS Debian 12 (10.50.10.1)">
+            <defs>
+              <style>
+                .ln { stroke: #2dd4bf; stroke-width: 1.7; stroke-dasharray: 4 3; }
+                .nd { fill: #153356; stroke: #3b82f6; stroke-width: 1.4; }
+                .ic { fill: none; stroke: #5eead4; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+                .lb { fill: #cbd5e1; font: 600 10.5px Inter, sans-serif; text-anchor: middle; }
+              </style>
+            </defs>
+            <g class="ln">
+              <line x1="210" y1="168" x2="75" y2="62"/><line x1="210" y1="168" x2="345" y2="62"/>
+              <line x1="210" y1="168" x2="55" y2="206"/><line x1="210" y1="168" x2="365" y2="206"/>
+              <line x1="210" y1="168" x2="135" y2="292"/><line x1="210" y1="168" x2="285" y2="292"/>
+            </g>
+            <g>
+              <rect x="40" y="36" width="70" height="50" rx="11" class="nd"/><path class="ic" d="M63 53h24v14H63zM58 71h34"/>
+              <text x="75" y="102" class="lb">PC-01 (.20.11)</text>
+              <rect x="310" y="36" width="70" height="50" rx="11" class="nd"/><path class="ic" d="M333 53h24v14h-24zM328 71h34"/>
+              <text x="345" y="102" class="lb">PC-02 (.20.12)</text>
+              <rect x="20" y="180" width="70" height="50" rx="11" class="nd"/><path class="ic" d="M43 197h24v14H43zM38 215h34"/>
+              <text x="55" y="246" class="lb">PC-03 (.20.13)</text>
+              <rect x="330" y="180" width="70" height="50" rx="11" class="nd"/><path class="ic" d="M353 197h24v14h-24zM348 215h34"/>
+              <text x="365" y="246" class="lb">PC-04 (.20.14)</text>
+              <rect x="100" y="268" width="70" height="46" rx="11" class="nd"/><path class="ic" d="M123 283h24v14h-24zM118 301h34"/>
+              <text x="135" y="328" class="lb">PC-05 (.20.15)</text>
+              <rect x="250" y="268" width="70" height="46" rx="11" style="fill:#3b2d13;stroke:#f59e0b;stroke-width:1.4"/>
+              <path d="M285 289a6 6 0 1 0 0.1 0M275 305c2-7 18-7 20 0" style="fill:none;stroke:#fbbf24;stroke-width:2;stroke-linecap:round"/>
+              <text x="285" y="328" class="lb" style="fill:#fbbf24">ADM (.99.10)</text>
+            </g>
+            <rect x="148" y="122" width="124" height="92" rx="16" fill="#0d4f53" stroke="#5eead4" stroke-width="2"/>
+            <text x="210" y="148" class="lb" style="fill:#5eead4;font-size:11px;font-weight:800">VPS DEBIAN 12</text>
+            <text x="210" y="166" class="lb" style="fill:#ffffff;font-size:10px">wg0: 10.50.10.1</text>
+            <text x="210" y="182" class="lb" style="fill:#a7f3d0;font-size:9.5px">Caddy TLS 1.3 · FastAPI</text>
+            <text x="210" y="198" class="lb" style="fill:#a7f3d0;font-size:9.5px">hbbs / hbbr · SHA-256</text>
+          </svg>
         </div>
       </div>
 
-      <svg class="topo" viewBox="0 0 400 330" role="img" aria-label="Topología: cinco estaciones Windows y un puesto de administración conectados a un servidor central">
-        <defs>
-          <style>
-            .ln { stroke: #2b8f8a; stroke-width: 1.5; }
-            .nd { fill: #16365a; stroke: #2d5b86; }
-            .ic { fill: none; stroke: #8fe9db; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-            .lb { fill: #9fb3cc; font: 600 11px Inter, sans-serif; text-anchor: middle; }
-          </style>
-        </defs>
-        <g class="ln">
-          <line x1="200" y1="160" x2="70" y2="60"/><line x1="200" y1="160" x2="330" y2="60"/>
-          <line x1="200" y1="160" x2="50" y2="200"/><line x1="200" y1="160" x2="350" y2="200"/>
-          <line x1="200" y1="160" x2="130" y2="285"/><line x1="200" y1="160" x2="270" y2="285"/>
-        </g>
-        <g>
-          <rect x="35" y="35" width="70" height="50" rx="12" class="nd"/><path class="ic" d="M58 52h24v14H58zM53 70h34"/>
-          <text x="70" y="102" class="lb">PC-01</text>
-          <rect x="295" y="35" width="70" height="50" rx="12" class="nd"/><path class="ic" d="M318 52h24v14h-24zM313 70h34"/>
-          <text x="330" y="102" class="lb">PC-02</text>
-          <rect x="15" y="175" width="70" height="50" rx="12" class="nd"/><path class="ic" d="M38 192h24v14H38zM33 210h34"/>
-          <text x="50" y="242" class="lb">PC-03</text>
-          <rect x="315" y="175" width="70" height="50" rx="12" class="nd"/><path class="ic" d="M338 192h24v14h-24zM333 210h34"/>
-          <text x="350" y="242" class="lb">PC-04</text>
-          <rect x="95" y="262" width="70" height="46" rx="12" class="nd"/><path class="ic" d="M118 277h24v14h-24zM113 295h34"/>
-          <rect x="235" y="262" width="70" height="46" rx="12" class="nd" style="fill:#3a2f16;stroke:#8a6a2a"/>
-          <path d="M262 283a6 6 0 1 0 0.1 0M252 300c2-7 18-7 20 0" style="fill:none;stroke:#f0b45a;stroke-width:2;stroke-linecap:round"/>
-        </g>
-        <text x="130" y="320" class="lb" style="font-size:10px">PC-05</text>
-        <text x="270" y="320" class="lb" style="font-size:10px;fill:#f0b45a">PC-ADM</text>
-        <rect x="150" y="118" width="100" height="84" rx="16" fill="#0e5a5d" stroke="#5eead4" stroke-width="2"/>
-        <rect x="178" y="138" width="44" height="14" rx="4" fill="#5eead4"/><rect x="178" y="158" width="44" height="14" rx="4" fill="#5eead4"/>
-        <circle cx="212" cy="145" r="2" fill="#0e5a5d"/><circle cx="212" cy="165" r="2" fill="#0e5a5d"/>
-        <text x="200" y="192" class="lb" style="fill:#d6fff7">Servidor</text>
-      </svg>
+      <!-- Ficha Académica e Integrantes (Bootstrap Card dentro de Inicio) -->
+      <div class="mt-5 p-4 rounded-4" style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)">
+        <div class="row g-3 align-items-center mb-3">
+          <div class="col-md-8">
+            <span class="text-uppercase fw-bold small" style="color:var(--mint);letter-spacing:.08em">Integrantes del Equipo · Escuela Profesional de Ingeniería de Sistemas</span>
+            <h2 class="h5 text-white fw-bold mb-0 mt-1">Curso: Sistemas Operativos II · Ciclo Académico: 2026-II · Docente: Ing. Renzo Alberto Taco Coayla</h2>
+          </div>
+          <div class="col-md-4 text-md-end">
+            <span class="badge bg-success bg-opacity-25 text-light border border-success px-3 py-2">6 Estaciones Aprovisionadas en WireGuard</span>
+          </div>
+        </div>
+        <div class="row g-2">
+          <div class="col-md-6 col-lg-4">
+            <div class="p-2 px-3 rounded-3 bg-dark bg-opacity-50 border border-secondary border-opacity-25 d-flex justify-content-between align-items-center">
+              <div><strong class="text-white small d-block">Cohaila Alvarado, Gabriela Estefania</strong><span class="text-info font-monospace" style="font-size:11.5px">CLIENT_01 · 10.50.20.11</span></div>
+              <span class="badge bg-secondary font-monospace">2022075746</span>
+            </div>
+          </div>
+          <div class="col-md-6 col-lg-4">
+            <div class="p-2 px-3 rounded-3 bg-dark bg-opacity-50 border border-secondary border-opacity-25 d-flex justify-content-between align-items-center">
+              <div><strong class="text-white small d-block">Calderon Rodriguez, Juan Carlos</strong><span class="text-info font-monospace" style="font-size:11.5px">CLIENT_02 · 10.50.20.12</span></div>
+              <span class="badge bg-secondary font-monospace">2025001420</span>
+            </div>
+          </div>
+          <div class="col-md-6 col-lg-4">
+            <div class="p-2 px-3 rounded-3 bg-dark bg-opacity-50 border border-secondary border-opacity-25 d-flex justify-content-between align-items-center">
+              <div><strong class="text-white small d-block">Alvarado Urbano, Saul Jose</strong><span class="text-warning font-monospace" style="font-size:11.5px">CLIENT_03 · 10.50.20.13 (Supervisor)</span></div>
+              <span class="badge bg-secondary font-monospace">2023078332</span>
+            </div>
+          </div>
+          <div class="col-md-6 col-lg-4">
+            <div class="p-2 px-3 rounded-3 bg-dark bg-opacity-50 border border-secondary border-opacity-25 d-flex justify-content-between align-items-center">
+              <div><strong class="text-white small d-block">Esteban Ramos, Ana Cecilia</strong><span class="text-info font-monospace" style="font-size:11.5px">CLIENT_04 · 10.50.20.14</span></div>
+              <span class="badge bg-secondary font-monospace">2023078688</span>
+            </div>
+          </div>
+          <div class="col-md-6 col-lg-4">
+            <div class="p-2 px-3 rounded-3 bg-dark bg-opacity-50 border border-secondary border-opacity-25 d-flex justify-content-between align-items-center">
+              <div><strong class="text-white small d-block">Lopez Ojeda, Keyla Noelia</strong><span class="text-info font-monospace" style="font-size:11.5px">CLIENT_05 · 10.50.20.15</span></div>
+              <span class="badge bg-secondary font-monospace">2023078690</span>
+            </div>
+          </div>
+          <div class="col-md-6 col-lg-4">
+            <div class="p-2 px-3 rounded-3 bg-dark bg-opacity-50 border border-secondary border-opacity-25 d-flex justify-content-between align-items-center">
+              <div><strong class="text-white small d-block">Lanchipa Salinas, Alessandro Giuseppe</strong><span class="text-warning font-monospace" style="font-size:11.5px">CLIENT_06 · 10.50.99.10 (Z2 Admin)</span></div>
+              <span class="badge bg-secondary font-monospace">2023077278</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================================================================== -->
+  <!-- 2. PROBLEMA (Descripción del problema y Justificación)             -->
+  <!-- ================================================================== -->
+  <section class="rd-section" id="problema">
+    <div class="container">
+      <div class="section-head">
+        <p class="section-eyebrow">01 · Problema y Justificación</p>
+        <h2>La brecha forense en el escritorio remoto durante el teletrabajo</h2>
+        <p>Las herramientas de acceso remoto permiten operar equipos a distancia, pero dejan una «caja negra» cuando ocurre un incidente de seguridad o una auditoría operativa.</p>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-lg-6">
+          <div class="rd-card accent" style="--c:var(--red)">
+            <span class="kind">Descripción del problema</span>
+            <h3>Tres vacíos críticos en las soluciones actuales</h3>
+            <ul class="mt-2 mb-0 ps-3 text-secondary" style="font-size:15px">
+              <li class="mb-2"><strong>Registros nativos incompletos:</strong> RustDesk Server OSS (gratuito) carece de consola de auditoría, y herramientas como AnyDesk o TeamViewer solo confirman que hubo conexión sin registrar qué procesos se ejecutaron ni qué archivos se crearon (García Pañeda et al., 2024).</li>
+              <li class="mb-2"><strong>Ausencia de eventos RDP estándar:</strong> A diferencia de Windows RDP (que genera eventos <code>LogonType 10</code>), el escritorio remoto por captura de pantalla opera en espacio de usuario sin vincular su sesión con los registros del kernel de Windows (Bai et al., 2021).</li>
+              <li><strong>Fragilidad de la evidencia local y abuso de privacidad:</strong> Los logs locales en texto plano pueden borrarse en la estación del usuario (Manson, 2022), mientras que los softwares comerciales de vigilancia incurren en <em>keylogging</em> o capturas ocultas incompatibles con la legislación peruana.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="col-lg-6">
+          <div class="rd-card accent" style="--c:var(--teal)">
+            <span class="kind">Justificación del proyecto</span>
+            <h3>Técnica, económica y normativa (Perú)</h3>
+            <ul class="mt-2 mb-0 ps-3 text-secondary" style="font-size:15px">
+              <li class="mb-2"><strong>Justificación técnica y forense:</strong> Centraliza en tiempo real tres fuentes (sesión RustDesk + inactividad/ventana Win32 + Sysmon EID 1/11) dentro de una cadena criptográfica <strong>SHA-256</strong> resistente a manipulación, incluso tras cortes de Internet de hasta 72 h.</li>
+              <li class="mb-2"><strong>Justificación económica (soberanía tecnológica):</strong> Elimina pagos recurrentes en dólares de licencias corporativas (TeamViewer Corporate / AnyDesk Enterprise), operando con software 100 % libre sobre un VPS ligero de <code>103.7 MiB</code> de RAM.</li>
+              <li><strong>Justificación legal (Ley N.° 31572 y Ley N.° 29733):</strong> Implementa supervisión proporcional y desconexión digital: cero captura de teclado o webcam, horario estricto <code>08:00–18:00</code>, motivo obligatorio (≥ 10 caracteres), bloqueo RBAC al administrador de TI y aviso inmediato en pantalla.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
-  <section class="block">
-    <div class="wrap">
+  <!-- ================================================================== -->
+  <!-- 3. INVESTIGACIÓN (Estado del arte PRISMA y Tecnologías analizadas) -->
+  <!-- ================================================================== -->
+  <section class="rd-section bg-soft" id="investigacion">
+    <div class="container">
       <div class="section-head">
-        <h2>El problema y el objetivo</h2>
-        <p>La conexión remota existe, pero reconstruir lo que ocurrió obliga a unir fuentes dispersas.</p>
+        <p class="section-eyebrow">02 · Investigación Bibliográfica</p>
+        <h2>Estado del arte (PRISMA) y tecnologías analizadas</h2>
+        <p>Revisión sistemática de <strong>142 estudios identificados</strong> en Scopus, IEEE Xplore, ACM Digital Library y ScienceDirect, seleccionando <strong>40 artículos científicos arbitrados (2016–2026)</strong>.</p>
       </div>
-      <div class="grid grid-3">
-        <div class="card accent" style="--c: var(--blue)">
-          <h3>RustDesk</h3>
-          <p>Confirma que hubo una sesión remota, pero no describe la actividad del equipo durante ella.</p>
-        </div>
-        <div class="card accent" style="--c: var(--teal)">
-          <h3>Windows / Sysmon</h3>
-          <p>Registra procesos y archivos, sin asociarlos automáticamente a cada sesión.</p>
-        </div>
-        <div class="card accent" style="--c: var(--amber)">
-          <h3>Evidencia local</h3>
-          <p>Queda repartida entre equipos y puede perderse, alterarse o consultarse tarde.</p>
-        </div>
-      </div>
-      <div class="dark-panel" style="margin-top:16px">
-        <p class="eyebrow">Objetivo</p>
-        <h3 style="margin:0 0 6px;font-size:22px">Una línea de tiempo central, sincronizada y verificable</h3>
-        <p style="margin:0">Centralizar las sesiones y los registros de Windows, relacionarlos por estación e intervalo de tiempo,
-          y auditar con límites de privacidad claros. Meta del piloto: 5 estaciones + 1 supervisor, con ≥ 98 % de eventos recuperados.</p>
-      </div>
-    </div>
-  </section>
 
-  <section class="block" id="material">
-    <div class="wrap">
-      <div class="section-head">
-        <h2>Material del proyecto</h2>
-        <p>Todo se puede leer directamente en el navegador.</p>
+      <div class="row g-3 mb-4">
+        <div class="col-md-6 col-lg-3">
+          <div class="rd-card accent" style="--c:var(--blue)">
+            <span class="kind">Eje I · 10 artículos</span>
+            <h3>Forense Remoto</h3>
+            <p>Artefactos de TeamViewer, AnyDesk y RDP; cadena de custodia con hash encadenado SHA-256 (Manson, 2022; Lone &amp; Mir, 2019).</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <div class="rd-card accent" style="--c:var(--teal)">
+            <span class="kind">Eje II · 10 artículos</span>
+            <h3>Telemetría y Sysmon</h3>
+            <p>Superioridad de Sysmon EID 1/11 frente a logs estándar y medición de inactividad real (Smiliotopoulos et al., 2023; Khutail et al., 2024).</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <div class="rd-card accent" style="--c:var(--amber)">
+            <span class="kind">Eje III · 12 artículos</span>
+            <h3>Correlación de Logs</h3>
+            <p>JSON estructurado en origen, orden secuencial FIFO y correlación multicapa aplicación-SO (Le &amp; Zhang, 2021; Coppolino et al., 2016).</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <div class="rd-card accent" style="--c:var(--green)">
+            <span class="kind">Eje IV · 8 artículos</span>
+            <h3>Ética, UEBA y NIST</h3>
+            <p>Supervisión transparente sin keyloggers, soberanía de datos y gestión de logs NIST SP 800-92 (Jeske, 2022; Kent &amp; Souppaya, 2006).</p>
+          </div>
+        </div>
       </div>
-      <div class="grid grid-3" id="materialGrid"></div>
-    </div>
-  </section>
 
-  <section class="block">
-    <div class="wrap">
-      <div class="section-head">
-        <h2>Estado de la arquitectura</h2>
-        <p>Qué está implementado en el código del repositorio y qué está diseñado para la Unidad III.</p>
-      </div>
-      <div class="table-wrap">
+      <div class="table-wrap mb-3">
         <table>
-          <thead><tr><th>Aspecto</th><th>Implementado (borrador de laboratorio)</th><th>Diseño Unidad II (previsto para Unidad III)</th></tr></thead>
+          <thead>
+            <tr>
+              <th>Tecnología Analizada</th>
+              <th>Licencia / Soberanía</th>
+              <th>Trazabilidad de Procesos y Archivos</th>
+              <th>Integridad Criptográfica</th>
+              <th>Decisión para el Proyecto</th>
+            </tr>
+          </thead>
           <tbody>
-            <tr><td><strong>RustDesk</strong></td><td><span class="badge ok">Implementado</span> <code>hbbs</code> / <code>hbbr</code> en Docker con llave Ed25519 + perfil VPN en <code>docker-compose.secure.yml</code></td><td>Servicios restringidos a la VPN</td></tr>
-            <tr><td><strong>Agente Windows</strong></td><td><span class="badge ok">Implementado</span> Inactividad (<code>GetLastInputInfo</code> + <code>GetTickCount64</code>), ventana activa, CPU/RAM, detector incremental de RustDesk, Sysmon EID 1/11 sin duplicados, búfer offline WAL (72 h, orden FIFO)</td><td>Servicio + asistente de sesión, Sysmon EID 1/11/4/16, búfer de 72 h</td></tr>
-            <tr><td><strong>Dashboard / API</strong></td><td><span class="badge ok">Implementado</span> FastAPI + SQLite WAL, RBAC (supervisor/admin/auditor), Argon2id + bloqueo tras 5 intentos, sesiones correlacionadas, «Sin señal», Telegram, filtros por fecha y exportación CSV/JSON</td><td>Caddy + TLS 1.3 (incluido en <code>Caddyfile</code>), PostgreSQL y TOTP</td></tr>
-            <tr><td><strong>Capturas</strong></td><td><span class="badge ok">Implementado</span> Solo bajo demanda, motivo obligatorio, aviso visible, horario 08:00–18:00 y verificación SHA-256 en disco</td><td>Además: retención diferenciada automatizada</td></tr>
-            <tr><td><strong>Integridad</strong></td><td><span class="badge ok">Implementado</span> Bitácora encadenada SHA-256 (<code>audit_log</code>) verificable desde el dashboard y hash por captura</td><td>Respaldo cifrado 3-2-1 automatizado</td></tr>
-            <tr><td><strong>Red</strong></td><td><span class="badge ok">Plantillas listas</span> <code>Caddyfile</code> TLS 1.3 + WireGuard (<code>wg0.conf.example</code>) + <code>nftables.conf</code> (<code>ip_forward=0</code>) en <code>server/infra/</code></td><td>Despliegue piloto en VPS con 5 estaciones</td></tr>
+            <tr>
+              <td><strong>AnyDesk / TeamViewer Comercial</strong></td>
+              <td>Privativa · Nube de terceros (alto costo anual)</td>
+              <td>Solo metadatos básicos de conexión; sin árbol de procesos</td>
+              <td>Logs locales en texto plano sin firma</td>
+              <td><span class="badge plan">Descartado</span> Costo elevado y caja negra</td>
+            </tr>
+            <tr>
+              <td><strong>Windows RDP Nativo</strong></td>
+              <td>Incluida en Windows Pro/Server</td>
+              <td>Genera <code>Event ID 4624 (LogonType 10)</code>, pero exige red directa</td>
+              <td>Visor de eventos local alterable por admin local</td>
+              <td><span class="badge plan">Descartado</span> Complejo tras NAT/CGNAT doméstico</td>
+            </tr>
+            <tr>
+              <td><strong>Stack ELK / Wazuh Completo</strong></td>
+              <td>Open Source</td>
+              <td>Alta cobertura SIEM empresarial</td>
+              <td>Configurable con índices remotos</td>
+              <td><span class="badge plan">Descartado</span> Requiere &gt; 4–8 GiB de RAM en servidor</td>
+            </tr>
+            <tr>
+              <td><strong>Propuesta: RustDesk OSS + WireGuard + Sysmon + FastAPI</strong></td>
+              <td><strong>100 % Open Source · Autohospedado en Debian 12</strong></td>
+              <td><strong>Correlación automática Sesión ↔ Sysmon EID 1/11 ↔ Inactividad</strong></td>
+              <td><strong>Cadena SHA-256 en bitácora + SHA-256 por captura + TLS 1.3</strong></td>
+              <td><span class="badge ok">Adoptado</span> Solo <code>103.7 MiB</code> RAM total en VPS</td>
+            </tr>
           </tbody>
         </table>
       </div>
-      <p class="note" style="margin-top:14px"><strong>Importante:</strong> el borrador de laboratorio no debe exponerse a internet. La implementación completa, las pruebas de seguridad y el piloto con cinco estaciones corresponden a la Unidad III.</p>
+
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-sm btn-primary" href="site/ver.html?doc=informe-u1-pdf">Abrir Informe U1 (PDF)</a>
+        <a class="btn btn-sm btn-outline-primary" href="site/ver.html?doc=catalogo-articulos">Ver Catálogo de 40 Artículos (DOI)</a>
+        <a class="btn btn-sm btn-outline-secondary" href="investigacion/matriz_revision.xlsx" download>Descargar matriz_revision.xlsx</a>
+      </div>
     </div>
   </section>
 
-  <section class="block">
-    <div class="wrap">
+  <!-- ================================================================== -->
+  <!-- 4. DISEÑO (Arquitectura, Infraestructura, Seguridad y Diagramas)   -->
+  <!-- ================================================================== -->
+  <section class="rd-section" id="diseno">
+    <div class="container">
       <div class="section-head">
-        <h2>Equipo del proyecto</h2>
-        <p>Docente: Ing. Renzo Taco Coayla · Tacna, 2026</p>
+        <p class="section-eyebrow">03 · Diseño Arquitectónico y Seguridad</p>
+        <h2>Arquitectura en 5 capas, infraestructura VPS y defensa en profundidad</h2>
+        <p>Diseñado bajo ISO/IEC 27005:2022, NIST SP 800-30 Rev. 1, controles del Anexo A de ISO/IEC 27001:2022 y NIST CSF 2.0.</p>
       </div>
-      <div class="card">
-        <ul class="team">
-          <li><span class="n">01</span><span class="name">Cohaila Alvarado, Gabriela Estefania</span><span class="code">2022075746</span></li>
-          <li><span class="n">04</span><span class="name">Calderon Rodriguez, Juan Carlos</span><span class="code">2025001420</span></li>
-          <li><span class="n">02</span><span class="name">Lanchipa Salinas, Alessandro Giuseppe</span><span class="code">2023077278</span></li>
-          <li><span class="n">05</span><span class="name">Lopez Ojeda, Keyla Noelia</span><span class="code">2023078690</span></li>
-          <li><span class="n">03</span><span class="name">Alvarado Urbano, Saul Jose</span><span class="code">2023078332</span></li>
-          <li><span class="n">06</span><span class="name">Esteban Ramos, Ana Cecilia</span><span class="code">2023078688</span></li>
-        </ul>
+
+      <div class="row g-4 mb-4">
+        <div class="col-lg-4">
+          <div class="rd-card accent" style="--c:var(--blue)">
+            <span class="kind">Arquitectura Lógica (5 Capas)</span>
+            <h3>Correlación temporal exacta</h3>
+            <p class="mb-2">1) <strong>Recolección:</strong> Agente Windows (Win32 + Sysmon + búfer SQLite WAL 72 h).<br>
+               2) <strong>Acceso:</strong> Túnel WireGuard + Proxy Caddy TLS 1.3.<br>
+               3) <strong>Aplicación:</strong> FastAPI + <code>hbbs</code>/<code>hbbr</code>.<br>
+               4) <strong>Datos:</strong> SQLite WAL + capturas JPEG con SHA-256.<br>
+               5) <strong>Presentación:</strong> Consola SOC Web + Bot Telegram.</p>
+            <a class="go" href="site/ver.html?doc=arquitectura">Ver diagramas de arquitectura y ER →</a>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="rd-card accent" style="--c:var(--teal)">
+            <span class="kind">Infraestructura y Red L3</span>
+            <h3>Estrella WireGuard sobre NAT</h3>
+            <p class="mb-2">VPS Linux Debian 12 con Docker en <code>network_mode: host</code> compatible con <code>net.ipv4.ip_forward = 0</code>. Tres subredes aisladas:<br>
+               • <code>10.50.10.0/24</code>: Servicios VPS (<code>10.50.10.1</code>)<br>
+               • <code>10.50.20.0/24</code>: Estaciones (<code>.11</code>–<code>.15</code>)<br>
+               • <code>10.50.99.0/24</code>: Gestión (<code>.10</code>)<br>
+               <em>Split Tunneling</em> y <code>PersistentKeepalive = 25</code>.</p>
+            <a class="go" href="site/ver.html?doc=diagramas">Ver topología y reglas nftables →</a>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="rd-card accent" style="--c:var(--amber)">
+            <span class="kind">Seguridad (Zonas Z0 a Z4)</span>
+            <h3>Cero puertos de aplicación públicos</h3>
+            <p class="mb-2">• <strong>Z1 Perímetro:</strong> <code>nftables policy drop</code>; único puerto expuesto: <code>UDP 51820</code>.<br>
+               • <strong>Z2/Z3 Acceso y App:</strong> Llave Curve25519 por equipo, Ed25519 obligatoria en RustDesk (<code>-k _</code>), TLS 1.3, <strong>Argon2id</strong>, bloqueo HTTP 429 al 5.º intento y <strong>RBAC de 3 roles</strong>.<br>
+               • <strong>Z4 Datos:</strong> Cadena hash SHA-256 verificable en vivo.</p>
+            <a class="go" href="site/ver.html?doc=seguridad">Ver 12 riesgos STRIDE y 18 controles →</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Diagrama Visual de las 5 Zonas de Confianza -->
+      <div class="dark-panel">
+        <div class="row align-items-center g-3">
+          <div class="col-lg-4">
+            <p class="eyebrow mb-1">Diagrama de Defensa en Profundidad</p>
+            <h3 class="h5 text-white fw-bold mb-2">5 Zonas de Confianza (Z0 → Z4)</h3>
+            <p class="small mb-0">Ningún contenedor expone puertos hacia Internet: la API FastAPI escucha únicamente en <code>127.0.0.1:8000</code> y Caddy publica HTTPS TLS 1.3 solo en la interfaz virtual <code>10.50.10.1:443</code>.</p>
+          </div>
+          <div class="col-lg-8">
+            <div class="row g-2 text-center">
+              <div class="col-6 col-md"><div class="p-2 rounded-3 bg-danger bg-opacity-25 border border-danger border-opacity-50 h-100"><strong class="d-block text-white small">Z0 · Internet</strong><span style="font-size:11.5px;color:#fca5a5">Red no confiable (NAT ISP)</span></div></div>
+              <div class="col-6 col-md"><div class="p-2 rounded-3 bg-warning bg-opacity-25 border border-warning border-opacity-50 h-100"><strong class="d-block text-white small">Z1 · nftables</strong><span style="font-size:11.5px;color:#fde68a">Solo UDP 51820 · DROP resto</span></div></div>
+              <div class="col-6 col-md"><div class="p-2 rounded-3 bg-info bg-opacity-25 border border-info border-opacity-50 h-100"><strong class="d-block text-white small">Z2 · WireGuard</strong><span style="font-size:11.5px;color:#a5f3fc">Curve25519 · ip_forward=0</span></div></div>
+              <div class="col-6 col-md"><div class="p-2 rounded-3 bg-primary bg-opacity-25 border border-primary border-opacity-50 h-100"><strong class="d-block text-white small">Z3 · TLS 1.3 + RBAC</strong><span style="font-size:11.5px;color:#bfdbfe">Caddy · Argon2id · 3 roles</span></div></div>
+              <div class="col-12 col-md"><div class="p-2 rounded-3 bg-success bg-opacity-25 border border-success border-opacity-50 h-100"><strong class="d-block text-white small">Z4 · Evidencia</strong><span style="font-size:11.5px;color:#bbf7d0">SQLite WAL · Cadena SHA-256</span></div></div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </section>
 
-  <script src="site/assets/site.js?v=2"></script>
+  <!-- ================================================================== -->
+  <!-- 5. IMPLEMENTACIÓN (Capturas reales, Evidencias y Video Demo)       -->
+  <!-- ================================================================== -->
+  <section class="rd-section bg-soft" id="implementacion">
+    <div class="container">
+      <div class="section-head">
+        <p class="section-eyebrow">04 · Implementación Funcional</p>
+        <h2>Sistema desplegado en producción, capturas reales y demostración</h2>
+        <p>Consola forense operando sobre el VPS Debian 12 en <code>https://10.50.10.1</code> con agentes ejecutables <code>RustDeskTelemetryAgent.exe</code> y alertas activas en Telegram (<code>@Monitor_Rust_SOll_bot</code>).</p>
+      </div>
+
+      <!-- Captura real de producción en 10.50.10.1 + Configuración RustDesk VPN -->
+      <div class="row g-4 mb-4">
+        <div class="col-lg-8">
+          <figure class="rd-card">
+            <span class="badge ok mb-2">Captura Real en Producción · VPS Debian 12 (https://10.50.10.1)</span>
+            <img src="site/img/vps_produccion_dashboard.jpg" alt="Consola Forense servida en https://10.50.10.1 a través del túnel WireGuard con Telegram activo, verificación SHA-256 y eventos Sysmon EID 1" loading="lazy">
+            <figcaption><strong>Consola Forense en Producción (<code>https://10.50.10.1</code>).</strong> Acceso real por túnel cifrado WireGuard + Caddy TLS 1.3 autenticado como <code>supervisor</code>: estado en vivo, bot de Telegram activo, verificador de cadena SHA-256 y captura en tiempo real de <code>Sysmon EID 1: Process Create</code>.</figcaption>
+          </figure>
+        </div>
+        <div class="col-lg-4 d-flex flex-column gap-4">
+          <figure class="rd-card">
+            <span class="badge info mb-2">Cliente RustDesk en Red VPN</span>
+            <img src="site/img/rustdesk_config_vpn.png" alt="Configuración del cliente RustDesk apuntando al servidor ID y Relay privado 10.50.10.1 con llave Ed25519" loading="lazy">
+            <figcaption><strong>Servidor ID/Relay Privado (<code>10.50.10.1</code>).</strong> Negociación exclusiva dentro del túnel WireGuard con clave pública Ed25519 obligatoria (<code>-k _</code>).</figcaption>
+          </figure>
+          <div class="rd-card accent" style="--c:var(--navy-2)">
+            <span class="kind">Artefactos de Implementación</span>
+            <h3>Código, scripts y manuales</h3>
+            <p class="mb-3">Explore el código fuente completo, scripts de hardening Debian 12 y manuales operativos:</p>
+            <div class="d-grid gap-2">
+              <a class="btn btn-sm btn-dark fw-semibold" href="site/codigo.html">Explorar Código Fuente (17 archivos) →</a>
+              <a class="btn btn-sm btn-outline-dark fw-semibold" href="site/ver.html?doc=manual-despliegue">Manual de Despliegue VPS</a>
+              <a class="btn btn-sm btn-outline-dark fw-semibold" href="site/ver.html?doc=manual-tecnico">Manual Técnico API &amp; BD</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Galería de vistas funcionales de correlación, sesiones, galería y timeline -->
+      <div class="row g-4 mb-5">
+        <div class="col-md-6 col-lg-3">
+          <figure class="rd-card">
+            <img src="site/img/sesiones.jpg" alt="Sesiones remotas registradas con duración y conteo de eventos Sysmon" loading="lazy">
+            <figcaption><strong>Sesiones remotas.</strong> Inicio, fin, duración exacta, Peer ID, muestras y conteo de eventos Sysmon.</figcaption>
+          </figure>
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <figure class="rd-card">
+            <img src="site/img/sesion_eventos.jpg" alt="Correlación de eventos Sysmon y ventanas dentro de una sesión remota" loading="lazy">
+            <figcaption><strong>Correlación E<sub>i</sub> ∈ S<sub>k</sub>.</strong> Reconstrucción cronológica de procesos Sysmon y ventanas dentro de la sesión.</figcaption>
+          </figure>
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <figure class="rd-card">
+            <img src="site/img/galeria.jpg" alt="Galería de capturas bajo demanda con motivo obligatorio y huella SHA-256" loading="lazy">
+            <figcaption><strong>Galería con SHA-256.</strong> Motivo obligatorio (≥ 10 caracteres), solicitante y validación de integridad en disco.</figcaption>
+          </figure>
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <figure class="rd-card">
+            <img src="site/img/timeline.jpg" alt="Línea de tiempo forense filtrable por rango de fechas" loading="lazy">
+            <figcaption><strong>Timeline forense.</strong> Latidos cada 5 s diferenciando sesión remota de actividad local con filtros de fecha.</figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <!-- Bloque de Video Demostrativo (Bootstrap ratio 16x9 + reproductor listo / recorrido guiado) -->
+      <div class="video-shell p-4 text-white" id="video-demo">
+        <div class="row g-4 align-items-center">
+          <div class="col-lg-7">
+            <div class="ratio ratio-16x9 rounded-3 overflow-hidden border border-secondary border-opacity-50" style="background:#071120">
+              <video controls poster="site/img/vps_produccion_dashboard.jpg" preload="metadata">
+                <source src="implementacion/evidencias/video_demostrativo.mp4" type="video/mp4">
+              </video>
+            </div>
+          </div>
+          <div class="col-lg-5">
+            <span class="badge bg-info text-dark fw-bold mb-2">Video Demostrativo y Sustentación en Vivo</span>
+            <h3 class="h4 fw-bold text-white mb-2">Recorrido de extremo a extremo del sistema</h3>
+            <p class="small text-light opacity-75 mb-3">
+              Demostración funcional sobre el VPS Debian 12 (<code>10.50.10.1</code>) y las estaciones Windows 11 conectadas por WireGuard:
+            </p>
+            <ol class="small text-light opacity-90 ps-3 mb-3">
+              <li class="mb-1"><strong>Perímetro y VPN (00:00):</strong> Túneles WireGuard activos (<code>wg show</code>), <code>nftables</code> (<code>UDP 51820</code>) e <code>ip_forward = 0</code>.</li>
+              <li class="mb-1"><strong>Sesión RustDesk + Sysmon (02:30):</strong> Conexión remota real entre estaciones, detección inmediata, alerta en Telegram y correlación de <code>EID 1 / EID 11</code>.</li>
+              <li class="mb-1"><strong>Privacidad Ley N.° 31572 y RBAC (06:00):</strong> Captura con motivo obligatorio, aviso emergente al trabajador y bloqueo HTTP <code>403</code> al rol <code>admin</code>.</li>
+              <li><strong>Integridad SHA-256 (08:30):</strong> Verificación criptográfica de los bloques encadenados y exportación forense CSV/JSON.</li>
+            </ol>
+            <div class="d-flex flex-wrap gap-2">
+              <a class="btn btn-sm btn-mint" href="site/ver.html?doc=guion-final">Ver Guion de Demo en Vivo (10 min)</a>
+              <a class="btn btn-sm btn-outline-light" href="site/evidencias.html">Ver Todas las Evidencias →</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================== -->
+  <!-- 6. RESULTADOS (Pruebas realizadas y Métricas obtenidas)            -->
+  <!-- ================================================================== -->
+  <section class="rd-section" id="resultados">
+    <div class="container">
+      <div class="section-head">
+        <p class="section-eyebrow">05 · Resultados y Validación Experimental</p>
+        <h2>Pruebas realizadas y métricas reales obtenidas en el piloto</h2>
+        <p>Validación en tres frentes: suite automatizada de 58 pruebas, prueba de concepto del agente ante caídas de red y piloto real en la nube con 5 hogares conectados por WireGuard.</p>
+      </div>
+
+      <!-- KPIs Principales -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+          <div class="rd-card accent" style="--c:var(--green)">
+            <div class="stat">58 / 58</div>
+            <p class="mt-1"><strong>Pruebas automatizadas OK</strong><br><small>API, RBAC, Argon2id, bloqueo 429, SHA-256, Peer ID y búfer WAL</small></p>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="rd-card accent" style="--c:var(--teal)">
+            <div class="stat">3 495</div>
+            <p class="mt-1"><strong>Latidos HTTPS reales en VPS</strong><br><small>5 estaciones Windows 11 desde distintos hogares (0 % pérdida)</small></p>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="rd-card accent" style="--c:var(--blue)">
+            <div class="stat">103,7 MiB</div>
+            <p class="mt-1"><strong>RAM total del servidor VPS</strong><br><small>4 contenedores activos tras 72 h (59,8 MiB en arranque en frío)</small></p>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="rd-card accent" style="--c:var(--amber)">
+            <div class="stat">0,047 %</div>
+            <p class="mt-1"><strong>CPU promedio del agente</strong><br><small>31,6 MB de RAM en Windows 11 (meta RNF-07: &lt; 1,5 % y &lt; 35 MB)</small></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap mb-3">
+        <table>
+          <thead>
+            <tr>
+              <th>Dimensión Evaluada</th>
+              <th>Criterio / Meta</th>
+              <th>Resultado Obtenido</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Exposición perimetral del VPS (CP-12 / RNF-03)</strong></td>
+              <td>Único puerto público: <code>51820/UDP</code></td>
+              <td><code>nftables policy drop</code> activo; API en <code>127.0.0.1:8000</code> y Caddy TLS 1.3 en <code>10.50.10.1:443</code></td>
+              <td><span class="badge ok">Cumple 100 %</span></td>
+            </tr>
+            <tr>
+              <td><strong>Conectividad multi-hogar sobre NAT (CP-01)</strong></td>
+              <td>5 estaciones tras routers domésticos</td>
+              <td>5 estaciones Windows 11 conectadas simultáneamente por WireGuard desde distintos ISP de Perú</td>
+              <td><span class="badge ok">5/5 Activas</span></td>
+            </tr>
+            <tr>
+              <td><strong>Correlación Sesión RustDesk ↔ Sysmon (CP-02, CP-07)</strong></td>
+              <td>100 % de eventos asociados a su sesión</td>
+              <td>Sesiones reales (<code>150097555</code> ↔ <code>369213516</code>, <code>115 s</code>) con <code>29</code> y <code>89</code> eventos Sysmon correlacionados</td>
+              <td><span class="badge ok">Cumple 100 %</span></td>
+            </tr>
+            <tr>
+              <td><strong>Resiliencia ante corte de red (CP-06 / RNF-02)</strong></td>
+              <td>0 % de pérdida hasta 72 h sin conexión</td>
+              <td><code>9/9</code> paquetes diferidos en <code>offline_buffer.db</code> (WAL) sincronizados en orden FIFO estricto</td>
+              <td><span class="badge ok">0 % Pérdida</span></td>
+            </tr>
+            <tr>
+              <td><strong>Integridad forense SHA-256 (CP-13 / RNF-05)</strong></td>
+              <td>100 % de alteraciones detectadas</td>
+              <td><code>28/28</code> bloques íntegros en VPS + <code>9/9</code> capturas con hash válido + detección exacta de fila alterada en tests</td>
+              <td><span class="badge ok">Íntegra</span></td>
+            </tr>
+            <tr>
+              <td><strong>Evaluación económica (3 años, COK 10 %)</strong></td>
+              <td>VAN &gt; 0 y B/C &gt; 1 frente a licencias comerciales</td>
+              <td><strong>VAN = S/ 1 599,39</strong> · <strong>TIR = 55,7 %</strong> · <strong>Relación B/C = 1,43</strong></td>
+              <td><span class="badge ok">Viable</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-sm btn-success" href="site/ver.html?doc=resultados-piloto">Informe Detallado del Piloto VPS</a>
+        <a class="btn btn-sm btn-outline-success" href="implementacion/evidencias/sesiones_piloto_reales.csv" download>Descargar sesiones_piloto_reales.csv</a>
+        <a class="btn btn-sm btn-outline-secondary" href="implementacion/evidencias/verificacion_bitacora_sha256.json" target="_blank">Ver verificacion_bitacora_sha256.json</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================== -->
+  <!-- 7. CONCLUSIONES                                                    -->
+  <!-- ================================================================== -->
+  <section class="rd-section bg-soft" id="conclusiones">
+    <div class="container">
+      <div class="section-head">
+        <p class="section-eyebrow">06 · Conclusiones</p>
+        <h2>Hallazgos principales y cumplimiento de objetivos</h2>
+        <p>Síntesis de las conclusiones alcanzadas tras las fases de investigación (Unidad I), diseño (Unidad II) e implementación en producción (Unidad III).</p>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-md-6">
+          <div class="rd-card accent" style="--c:var(--teal)">
+            <h3>1. Visibilidad forense completa sin software privativo</h3>
+            <p>Se demostró que combinar <strong>RustDesk Server OSS</strong> con un agente ligero de telemetría Windows y <strong>Sysmon (EID 1 y EID 11)</strong> supera la opacidad de los logs nativos de escritorio remoto, permitiendo reconstruir con precisión de segundos quién se conectó (Peer ID), cuánto duró la sesión y qué procesos o archivos se generaron dentro de ella.</p>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="rd-card accent" style="--c:var(--blue)">
+            <h3>2. Superficie de ataque mínima sobre redes domésticas con NAT</h3>
+            <p>La arquitectura sobre <strong>WireGuard (UDP 51820)</strong>, combinada con <code>nftables policy drop</code>, <code>net.ipv4.ip_forward = 0</code> y <strong>Caddy TLS 1.3</strong>, permitió conectar simultáneamente 5 hogares con NAT doméstico ocultando por completo la API, el dashboard y los puertos de RustDesk frente a escaneos externos en Internet.</p>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="rd-card accent" style="--c:var(--green)">
+            <h3>3. Cadena de custodia verificable y bajo impacto en recursos</h3>
+            <p>La bitácora encadenada con <strong>SHA-256</strong> y la huella por captura garantizan detección inmediata ante cualquier alteración en base de datos o disco, manteniendo una huella mínima: <strong><code>0,047 %</code> de CPU y <code>31,6 MB</code> de RAM</strong> en el cliente Windows, y solo <strong><code>103,7 MiB</code> de RAM</strong> para todo el servidor en Debian 12.</p>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="rd-card accent" style="--c:var(--amber)">
+            <h3>4. Equilibrio verificable entre auditoría y privacidad laboral</h3>
+            <p>La exclusión por diseño de <em>keyloggers</em>, la restricción horaria de desconexión digital (<code>08:00–18:00</code>), el motivo obligatorio auditado, el aviso visible inmediato y la segregación RBAC (que impide al administrador de TI ver capturas) materializan técnicamente los principios de la <strong>Ley N.° 31572</strong>.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================== -->
+  <!-- CATÁLOGO COMPLETO DE DOCUMENTOS NAVEGABLES                         -->
+  <!-- ================================================================== -->
+  <section class="rd-section" id="material">
+    <div class="container">
+      <div class="section-head">
+        <p class="section-eyebrow">Biblioteca Interactiva del Repositorio</p>
+        <h2>Todos los entregables del proyecto en el navegador</h2>
+        <p>Haga clic en cualquier informe, diagrama, manual, código o evidencia para abrirlo directamente sin salir del portal.</p>
+      </div>
+      <div class="row g-3" id="materialGrid"></div>
+    </div>
+  </section>
+
+  <!-- ================================================================== -->
+  <!-- 8. REFERENCIAS (Norma APA 7.ª edición)                             -->
+  <!-- ================================================================== -->
+  <section class="rd-section bg-soft" id="referencias">
+    <div class="container">
+      <div class="section-head">
+        <p class="section-eyebrow">07 · Referencias Bibliográficas (APA 7.ª Edición)</p>
+        <h2>Fuentes científicas y normativas principales</h2>
+        <p>Selección de las obras rectoras del diseño e implementación. El repositorio documenta <strong>77 referencias completas en APA 7</strong>.</p>
+      </div>
+
+      <div class="rd-card">
+        <ul class="mb-3 ps-3" style="font-size:14.2px;line-height:1.75;color:var(--text)">
+          <li>Aung, Y. L., Khoo, Y. L., Zheng, D. Y., Duo, B. S., Chattopadhyay, S., Zhou, J., Lu, L., &amp; Goh, W. (2024). HoneyWin: High-interaction Windows honeypot in enterprise environment. <em>Proceedings of the 2024 ACM SIGSAC Conference on Computer and Communications Security (CCS '24)</em>, 412–426. <a href="https://doi.org/10.1145/3658644.3670390" target="_blank" rel="noopener">https://doi.org/10.1145/3658644.3670390</a></li>
+          <li>Bai, T., Bian, H., Salahuddin, M. A., Abou Daya, A., Limam, N., &amp; Boutaba, R. (2021). RDP-based lateral movement detection using machine learning. <em>Computer Communications, 165</em>, 9–19. <a href="https://doi.org/10.1016/j.comcom.2020.10.013" target="_blank" rel="noopener">https://doi.org/10.1016/j.comcom.2020.10.013</a></li>
+          <li>Biryukov, A., Dinu, D., Khovratovich, D., &amp; Josefsson, S. (2021). <em>Argon2 memory-hard function for password hashing and proof-of-work applications (RFC 9106)</em>. RFC Editor. <a href="https://doi.org/10.17487/RFC9106" target="_blank" rel="noopener">https://doi.org/10.17487/RFC9106</a></li>
+          <li>Coppolino, L., D'Antonio, S., Formicola, V., &amp; Romano, L. (2016). A framework for mastering heterogeneity in multi-layer security information and event correlation. <em>Journal of Systems Architecture, 62</em>, 78–88. <a href="https://doi.org/10.1016/j.sysarc.2015.11.010" target="_blank" rel="noopener">https://doi.org/10.1016/j.sysarc.2015.11.010</a></li>
+          <li>Donenfeld, J. A. (2017). WireGuard: Next generation kernel network tunnel. <em>Proceedings 2017 Network and Distributed System Security Symposium (NDSS)</em>. <a href="https://doi.org/10.14722/ndss.2017.23160" target="_blank" rel="noopener">https://doi.org/10.14722/ndss.2017.23160</a></li>
+          <li>García Pañeda, X., Melendi, D., Corcoba, V., García Pañeda, A., García, R., &amp; García, D. (2024). Forensic analysis of file exfiltrations using AnyDesk, TeamViewer and Chrome Remote Desktop. <em>Electronics, 13</em>(8), Artículo 1429. <a href="https://doi.org/10.3390/electronics13081429" target="_blank" rel="noopener">https://doi.org/10.3390/electronics13081429</a></li>
+          <li>International Organization for Standardization. (2022). <em>Information security, cybersecurity and privacy protection — Information security management systems — Requirements (ISO/IEC 27001:2022)</em>. <a href="https://www.iso.org/standard/27001" target="_blank" rel="noopener">https://www.iso.org/standard/27001</a></li>
+          <li>Jeske, D. (2022). Remote workers’ experiences with electronic monitoring during Covid-19: Implications and recommendations. <em>International Journal of Workplace Health Management, 15</em>(3), 393–409. <a href="https://doi.org/10.1108/IJWHM-02-2021-0042" target="_blank" rel="noopener">https://doi.org/10.1108/IJWHM-02-2021-0042</a></li>
+          <li>Kent, K., &amp; Souppaya, M. (2006). <em>Guide to computer security log management (NIST Special Publication 800-92)</em>. National Institute of Standards and Technology. <a href="https://doi.org/10.6028/NIST.SP.800-92" target="_blank" rel="noopener">https://doi.org/10.6028/NIST.SP.800-92</a></li>
+          <li>Ley N.° 31572, Ley del Teletrabajo. (2022, 11 de setiembre). <em>Diario Oficial El Peruano</em>; y Decreto Supremo N.° 002-2023-TR (Reglamento de la Ley del Teletrabajo, 2023).</li>
+          <li>Lone, A. H., &amp; Mir, R. N. (2019). Forensic-chain: Blockchain based digital forensics chain of custody with PoC in Hyperledger Composer. <em>Digital Investigation, 28</em>, 44–55. <a href="https://doi.org/10.1016/j.diin.2019.01.002" target="_blank" rel="noopener">https://doi.org/10.1016/j.diin.2019.01.002</a></li>
+          <li>Manson, J. (2022). Remote desktop software as a forensic resource. <em>Journal of Cyber Security Technology, 6</em>(1–2), 1–26. <a href="https://doi.org/10.1080/23742917.2022.2049560" target="_blank" rel="noopener">https://doi.org/10.1080/23742917.2022.2049560</a></li>
+          <li>National Institute of Standards and Technology. (2024). <em>The NIST Cybersecurity Framework (CSF) 2.0</em> (NIST CSWP 29). <a href="https://doi.org/10.6028/NIST.CSWP.29" target="_blank" rel="noopener">https://doi.org/10.6028/NIST.CSWP.29</a></li>
+          <li>Smiliotopoulos, C., Kambourakis, G., &amp; Barbatsalou, K. (2023). On the detection of lateral movement through supervised machine learning and an open-source tool to create turnkey datasets from Sysmon logs. <em>International Journal of Information Security, 22</em>(6), 1893–1919. <a href="https://doi.org/10.1007/s10207-023-00725-8" target="_blank" rel="noopener">https://doi.org/10.1007/s10207-023-00725-8</a></li>
+          <li>Thantilage, R. D., Luu, C. D., Le-Khac, N.-A., &amp; Genoe, R. (2026). Investigating remote access abuse: A forensic framework for analysing AnyDesk artefacts on Windows OS. <em>Forensic Science International: Digital Investigation, 58</em>, Artículo 302174. <a href="https://doi.org/10.1016/j.fsidi.2026.302174" target="_blank" rel="noopener">https://doi.org/10.1016/j.fsidi.2026.302174</a></li>
+        </ul>
+        <a class="btn btn-sm btn-outline-primary fw-semibold" href="site/ver.html?doc=fuentes">Ver las 77 Referencias Completas en APA 7 →</a>
+      </div>
+    </div>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="site/assets/site.js?v=3"></script>
   <script>
     SITE.chrome("inicio");
-    const colors = { "Informes": "var(--blue)", "Presentación": "var(--amber)", "Manuales": "var(--teal)", "Repositorio": "var(--muted)" };
+    const colors = {
+      "Investigación": "var(--blue)",
+      "Diseño": "var(--teal)",
+      "Implementación": "var(--green)",
+      "Manuales": "var(--navy-2)",
+      "Presentación": "var(--amber)",
+      "Repositorio": "var(--muted)"
+    };
     const icons = {
-      "Informes": '<path d="M7 3h7l5 5v13H7z M14 3v5h5 M10 13h6 M10 17h6"/>',
-      "Presentación": '<path d="M3 4h18v12H3z M12 16v4 M8 20h8"/>',
+      "Investigación": '<path d="M7 3h7l5 5v13H7z M14 3v5h5 M10 13h6 M10 17h6"/>',
+      "Diseño": '<path d="M12 2L2 7l10 5 10-5-10-5z M2 17l10 5 10-5 M2 12l10 5 10-5"/>',
+      "Implementación": '<path d="M4 12l5 5L20 6"/>',
       "Manuales": '<path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z M9 8h6 M9 12h6"/>',
+      "Presentación": '<path d="M3 4h18v12H3z M12 16v4 M8 20h8"/>',
       "Repositorio": '<path d="M6 3v12 M18 9a3 3 0 1 0 0-.01 M6 21a3 3 0 1 0 0-.01 M18 12c0 5-6 3-12 6"/>'
     };
-    const svg = (g) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icons[g]}</svg>`;
+    const svg = (g) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icons[g] || icons["Investigación"]}</svg>`;
     const cards = SITE.DOCS.filter(d => d.id !== "readme").map(d => `
-      <a class="card" style="--c:${colors[d.group]}" href="site/ver.html?doc=${d.id}">
-        <span class="icon">${svg(d.group)}</span>
-        <span class="kind">${SITE.esc(d.group)}${d.type === "md" ? "" : " · PDF"}</span>
-        <h3>${SITE.esc(d.title)}</h3>
-        <p>${SITE.esc(d.desc)}</p>
-        <span class="go">Abrir →</span>
-      </a>`);
+      <div class="col-md-6 col-lg-4">
+        <a class="rd-card accent" style="--c:${colors[d.group] || 'var(--teal)'}" href="site/ver.html?doc=${d.id}">
+          <span class="icon">${svg(d.group)}</span>
+          <span class="kind">${SITE.esc(d.group)}${d.type === "md" ? "" : " · PDF"}</span>
+          <h3>${SITE.esc(d.title)}</h3>
+          <p>${SITE.esc(d.desc)}</p>
+          <span class="go">Abrir documento →</span>
+        </a>
+      </div>`);
     cards.push(`
-      <a class="card" style="--c:var(--navy-2)" href="site/codigo.html">
-        <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg></span>
-        <span class="kind">Código fuente</span>
-        <h3>Agente, API y despliegue</h3>
-        <p>agent.py, main.py, docker-compose, scripts de compilación y despliegue, y pruebas automatizadas.</p>
-        <span class="go">Ver código →</span>
-      </a>`);
+      <div class="col-md-6 col-lg-4">
+        <a class="rd-card accent" style="--c:var(--navy-2)" href="site/codigo.html">
+          <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16"/></svg></span>
+          <span class="kind">Código Fuente</span>
+          <h3>Agente Windows, API FastAPI e Infraestructura</h3>
+          <p>Inspección con resaltado de sintaxis de agent.py, main.py, Caddyfile, nftables, WireGuard y las 58 pruebas.</p>
+          <span class="go">Explorar código →</span>
+        </a>
+      </div>`);
     cards.push(`
-      <a class="card" style="--c:var(--green)" href="site/evidencias.html">
-        <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg></span>
-        <span class="kind">Evidencias</span>
-        <h3>Pruebas y capturas del sistema</h3>
-        <p>Prueba de concepto, resultados de las pruebas de la API y capturas del dashboard en funcionamiento.</p>
-        <span class="go">Ver evidencias →</span>
-      </a>`);
+      <div class="col-md-6 col-lg-4">
+        <a class="rd-card accent" style="--c:var(--green)" href="site/evidencias.html">
+          <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg></span>
+          <span class="kind">Evidencias Reales</span>
+          <h3>Piloto en VPS, 58 Pruebas y Capturas</h3>
+          <p>Detalle de las 58 pruebas automatizadas, métricas reales de las 5 estaciones en el VPS y galería funcional.</p>
+          <span class="go">Ver evidencias →</span>
+        </a>
+      </div>`);
     document.getElementById("materialGrid").innerHTML = cards.join("");
   </script>
 </body>

@@ -1,0 +1,3 @@
+id,client_id,remote_id,started_at,ended_at,duration_seconds,end_reason,max_idle_seconds,samples,sysmon_count
+1,CLIENT_06_LANCHIPA,369213516,2026-12-12T21:18:04+00:00,2026-12-12T21:19:59+00:00,115,fin de sesión,4.2,23,29
+2,CLIENT_05_LOPEZ,150097555,2026-12-12T21:18:05+00:00,2026-12-12T21:20:00+00:00,115,fin de sesión,3.8,23,89
